@@ -4,12 +4,36 @@ import {mkdtemp, mkdir, readFile, writeFile, readdir, rm} from 'node:fs/promises
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync, spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {configPaths,packageSpec,launchSpec,prepareCodex,prepareClaude,removeCodex,removeClaude,codexBlock,SERVER,LOCAL_ENTRY} from '../bin/config.mjs';
 
-const cli=new URL('../bin/cli.mjs',import.meta.url).pathname;
+const cli=fileURLToPath(new URL('../bin/cli.mjs',import.meta.url));
 
+// Each CLI test must use temporary home/config directories. On Windows,
+// os.homedir() uses USERPROFILE rather than HOME; overriding HOME alone can
+// accidentally modify a developer's real ~/.codex/config.toml.
+function isolatedEnv(root){
+  return {
+    ...process.env,
+    HOME:root,
+    USERPROFILE:root,
+    APPDATA:path.join(root,'AppData','Roaming'),
+    ZAZA_MCP_ALLOWED_DIRS:''
+  };
+}
+function tempConfigPaths(root){
+  return configPaths({platform:process.platform,home:root,env:isolatedEnv(root)});
+}
 function call(args,root){
-  return spawnSync(process.execPath,[cli,...args],{encoding:'utf8',timeout:20000,env:{...process.env,HOME:root,APPDATA:path.join(root,'AppData','Roaming'),ZAZA_MCP_ALLOWED_DIRS:''}});
+  const env=isolatedEnv(root);
+  if(process.platform==='win32') {
+    // Fail safely before running any write-capable CLI if Windows does not
+    // resolve the test subprocess's profile to the temporary directory.
+    const probe=spawnSync(process.execPath,['-p',"require('node:os').homedir()"],{encoding:'utf8',env});
+    assert.equal(probe.status,0,probe.stderr);
+    assert.equal(path.normalize(probe.stdout.trim()).toLowerCase(),path.normalize(root).toLowerCase());
+  }
+  return spawnSync(process.execPath,[cli,...args],{encoding:'utf8',timeout:20000,env});
 }
 
 test('GitHub and future npm launcher use a single executable and pin refs safely',()=>{
@@ -73,8 +97,9 @@ test('CLI dry-run makes no changes and setup for both clients backs up existing 
     assert.match(dry.stdout,/Dry run only/);
     const homeFiles=await readdir(root);
     assert.equal(homeFiles.length,0);
-    const cd=path.join(root,'.codex');
-    const cl=path.join(root,'.config','Claude');
+    const sandbox=tempConfigPaths(root);
+    const cd=path.dirname(sandbox.codex);
+    const cl=path.dirname(sandbox.claude);
     await mkdir(cd,{recursive:true});
     await mkdir(cl,{recursive:true});
     await writeFile(path.join(cd,'config.toml'),'model = "gpt-6"\n');
@@ -99,9 +124,9 @@ test('CLI dry-run makes no changes and setup for both clients backs up existing 
 test('CLI refuses malformed or pre-existing entries instead of overwriting',async()=>{
   const root=await mkdtemp(path.join(os.tmpdir(),'zazalens-cli-test-'));
   try {
-    const folder=path.join(root,'.config','Claude');
+    const file=tempConfigPaths(root).claude;
+    const folder=path.dirname(file);
     await mkdir(folder,{recursive:true});
-    const file=path.join(folder,'claude_desktop_config.json');
     await writeFile(file,'INVALID JSON');
     const attempt=call(['setup','claude','--source','github','--yes'],root);
     assert.notEqual(attempt.status,0);
@@ -152,8 +177,9 @@ test('local setup and uninstall work without npm or network and back up client c
     assert.equal((await readdir(root)).length,0);
     const first=call(['setup','both','--source','local','--yes'],root);
     assert.equal(first.status,0,first.stderr+'\n'+first.stdout);
-    const cd=path.join(root,'.codex','config.toml');
-    const cl=path.join(root,'.config','Claude','claude_desktop_config.json');
+    const sandbox=tempConfigPaths(root);
+    const cd=sandbox.codex;
+    const cl=sandbox.claude;
     let codex=await readFile(cd,'utf8');
     let claude=JSON.parse(await readFile(cl,'utf8'));
     assert.match(codex,/mcp[\\/]stdio\.mjs/);
