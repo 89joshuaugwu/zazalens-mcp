@@ -26,6 +26,7 @@ test('stdio inspects and selectively cleans a PDF copy', async t => {
   await rpc('initialize', { protocolVersion: '2025-11-25', capabilities: {} });
   assert.ok((await rpc('tools/list', {})).tools.some(tool => tool.name === 'clean_pdf'));
   const inspect = await call('inspect_pdf', { file_base64 });
+  assert.ok(!inspect.isError, inspect.content[0].text);
   const author = inspect.structuredContent.findings.find(f => f.label === 'Author');
   const args = { file_base64, finding_ids: [author.id] };
   const cleaned = await call('clean_pdf', args);
