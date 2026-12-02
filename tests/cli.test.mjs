@@ -182,7 +182,7 @@ test('local setup and uninstall work without npm or network and back up client c
     const cl=sandbox.claude;
     let codex=await readFile(cd,'utf8');
     let claude=JSON.parse(await readFile(cl,'utf8'));
-    assert.match(codex,/mcp[\\/]stdio\.mjs/);
+    assert.ok(codex.includes(JSON.stringify(LOCAL_ENTRY)), 'Codex must contain the TOML-escaped full local MCP path.');
     assert.match(codex,/command = /);
     assert.equal(claude.mcpServers['zaza-lens'].command,process.execPath);
     assert.equal(claude.mcpServers['zaza-lens'].args[0],LOCAL_ENTRY);
