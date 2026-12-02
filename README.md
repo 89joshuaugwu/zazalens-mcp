@@ -33,7 +33,7 @@ npx -y zazalens-mcp@1.5.0 uninstall both
 
 ## More AI assistants (v1.5.0)
 
-This branch adds installers for **Gemini CLI**, **Cursor (global)**, **GitHub Copilot / VS Code's native Copilot harness**, and **Windsurf**, in addition to Codex and Claude Desktop. These are MCP **clients**; the AI model behind a client may differ.
+This branch adds installers for **Gemini CLI**, **Cursor (global)**, **GitHub Copilot CLI**, and **Windsurf**, in addition to Codex and Claude Desktop. These are MCP **clients**; the AI model behind a client may differ.
 
 When testing from inside the source checkout, use `node bin/cli.mjs doctor` and `node bin/cli.mjs setup <client> --source local --dry-run`. See [Windows doctor troubleshooting](WINDOWS-DOCTOR.md). From a consumer directory, use these published commands.
 
@@ -109,12 +109,16 @@ No `npm install` is needed for the **local MCP**. It has no paid AI API, databas
 | `clean_text` | Remove only user-approved finding IDs from original text | Local or hosted |
 | `inspect_image` | Inspect base64 PNG/JPEG/WebP metadata (2 MiB limit) | Local or hosted |
 | `clean_image` | Export base64 image copy with selected removable metadata omitted | Local or hosted |
+| `inspect_pdf` | Extract page text, locate formatting characters and inspect Info/XMP metadata (25 MiB limit) | Local stdio |
+| `clean_pdf` | Return a base64 PDF copy with selected properties removed | Local stdio |
+| `inspect_docx`, `clean_docx` | Inspect Word body text and properties, export a copy with selected formatting occurrences removed | Local stdio |
+| `inspect_txt`, `clean_txt` | Read UTF-8 or BOM-marked UTF-16, export selected changes to UTF-8 | Local stdio |
 | `inspect_image_file` | Scan an image directly from an explicitly allowed folder (8 MiB limit) | Local only; opt in |
 | `clean_image_file` | Save a separate cleaned copy (never overwrite existing file) | Local only; opt in |
 
 **Local file access is OFF by default.** To enable the last two tools, re-run the PowerShell install script with an `-AllowedImageFolder` parameter or manually configure `ZAZA_MCP_ALLOWED_DIRS` for a folder you trust. The local server itself makes no outgoing network calls. The AI app may transmit findings to its provider.
 
-No PDF or Word document MCP tools are included yet. The **Zaza Lens website** has separate browser-based PDF/DOCX/TXT inspection and supported export features.
+The npm installation includes PDF support. For a source checkout, run `npm install` to enable PDF tools. Supply the same original bytes for both calls. Select only removable IDs. Unselected XMP, visible text, embedded files and custom properties can contain additional copies of a value. PDF property cleanup is not document redaction. The **Zaza Lens website** has separate browser-based PDF/DOCX/TXT inspection and supported export features.
 
 ## Tell an AI assistant to set it up
 
@@ -150,3 +154,17 @@ For the full Next.js website, use the separate `Zaza-Lens-Website-NextJS-MCP.zip
 ## December 2026 image-inspection update
 
 This release expands recognition of explicit model/tool names in readable metadata and includes regression tests for Gemini, Imagen, OpenAI, Adobe Firefly, Midjourney and open-source generators. The website also shows the uploaded image even when a non-removable C2PA marker is the only finding, and explains why there is no “fixed” image. Read [PROVIDER_COVERAGE.md](PROVIDER_COVERAGE.md) for exactly what is and is not verified.
+
+### Browser connections and credentials
+
+Local stdio setup connects a desktop client. Browser chat requires a separately configured hosted MCP connection. Test pasted text with `inspect_text`; attachment delivery depends on the client. The HTTP handler requires a configured token by default. This update adds PDF, DOCX and TXT tools to local stdio only. Normal image inspection reports credential markers. Signature verification is a separate experimental local command requiring c2patool (see PROVIDER_COVERAGE.md).
+
+### Claude Code in an IDE
+
+With Claude Code installed, run the following in an IDE terminal. VS Code and JetBrains are supported Claude Code environments. This connection is separate from Claude Desktop.
+
+Mac/Linux: `claude mcp add --transport stdio --scope user zaza-lens -- npx -y zazalens-mcp@1.5.1 serve`
+
+Windows: `claude mcp add --transport stdio --scope user zaza-lens -- cmd /c npx -y zazalens-mcp@1.5.1 serve`
+
+Verify with `claude mcp get zaza-lens`. These commands use the published version. To test document tools from this branch, run `npm install` and register `node` with the absolute path to `mcp/stdio.mjs`. PDF text extraction requires the optional pdfjs-dist dependency on Node 22.13 or newer.

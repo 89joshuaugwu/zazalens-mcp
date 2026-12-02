@@ -22,7 +22,7 @@ function validateArgs(schema,args) {
 }
 function bodyResult(value) {
   // Image exports may be substantial: do not duplicate base64 in structuredContent.
-  const isLarge=typeof value.cleaned_image_base64==='string';
+  const isLarge=typeof value.cleaned_image_base64==='string' || typeof value.cleaned_file_base64==='string';
   return {
     content:[{type:'text',text:JSON.stringify(value)}],
     ...(isLarge?{}:{structuredContent:value})
