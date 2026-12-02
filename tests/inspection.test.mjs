@@ -110,3 +110,17 @@ test('Gemini-like images with only an unverified C2PA container have no removabl
   assert.ok(findings.some(f => f.kind === 'credential'));
   assert.deepEqual(Buffer.from(images.cleanImage(source, findings.map(f => f.id))), source);
 });
+
+test('retains unlisted generator declarations and distinguishes a software field', async () => {
+  const unknown = images.inspectImage(withChunk('tEXt',Buffer.from('Generator\0Studio Example 7')));
+  const declared = unknown.findings.find(f=>f.label==='Generator');
+  assert.equal(declared.kind,'ai-clue');
+  assert.deepEqual(declared.declaration,{type:'declared_generator',value:'Studio Example 7',status:'self_reported'});
+  const software = images.inspectImage(withChunk('tEXt',Buffer.from('Software\0Ordinary Editor')));
+  const editor = software.findings.find(f=>f.declaration?.value==='Ordinary Editor');
+  assert.equal(editor.kind,'metadata');
+  assert.equal(editor.declaration.type,'declared_software');
+  const source=withChunk('zTXt',Buffer.concat([Buffer.from('Generator\0\0'),deflateSync('New Studio')]));
+  assert.equal(images.inspectImage(source).findings.find(f=>f.label==='Generator').declaration,undefined);
+  assert.equal((await images.inspectImageDetailed(source)).findings.find(f=>f.label==='Generator').declaration.value,'New Studio');
+});

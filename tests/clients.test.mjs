@@ -1,3 +1,4 @@
+import manifest from '../package.json' with { type: 'json' };
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
@@ -9,7 +10,7 @@ import {EXTRA_CLIENTS,extraConfigPaths,prepareExtraClient,removeExtraClient} fro
 import {configPaths,launchSpec,prepareSetup,prepareUninstall,saveConfig,LOCAL_ENTRY,NPM_SPEC} from '../bin/config.mjs';
 
 const CLI=fileURLToPath(new URL('../bin/cli.mjs',import.meta.url));
-const ENV=(root)=>({...process.env,HOME:root,USERPROFILE:root,APPDATA:path.join(root,'AppData','Roaming'),COPILOT_HOME:path.join(root,'.copilot'),ZAZA_MCP_ALLOWED_DIRS:''});
+const ENV=(root)=>({...process.env,HOME:root,USERPROFILE:root,APPDATA:path.join(root,'AppData','Roaming'),COPILOT_HOME:path.join(root,'.copilot'),GEMINI_CLI_HOME:root,ZAZA_MCP_ALLOWED_DIRS:''});
 
 test('platform-specific personal configuration files are correct and never project-local',()=>{
  const win=configPaths({platform:'win32',home:'C:\\Users\\Tester',env:{APPDATA:'C:\\Users\\Tester\\AppData\\Roaming',COPILOT_HOME:'D:\\CopilotSettings'}});
@@ -21,7 +22,11 @@ test('platform-specific personal configuration files are correct and never proje
  assert.equal(unix.copilot,'/home/dev/.copilot/mcp-config.json');
  assert.equal(unix.cursor,'/home/dev/.cursor/mcp.json');
  assert.throws(()=>extraConfigPaths({platform:'win32',home:'C:\\Users\\Tester',env:{COPILOT_HOME:'relative'}}),/absolute/);
- assert.equal(NPM_SPEC,'zazalens-mcp@1.5.0');
+ const isolated=extraConfigPaths({platform:'linux',home:'/home/dev',env:{GEMINI_CLI_HOME:'/profiles/demo'}});
+ assert.equal(isolated.gemini,'/profiles/demo/.gemini/settings.json');
+ assert.throws(()=>extraConfigPaths({platform:'linux',home:'/home/dev',env:{GEMINI_CLI_HOME:'relative'}}),/absolute/);
+ assert.equal(configPaths({platform:'linux',home:'/home/dev',client:'cursor',env:{GEMINI_CLI_HOME:'relative',COPILOT_HOME:'relative'}}).cursor,'/home/dev/.cursor/mcp.json');
+ assert.equal(NPM_SPEC,manifest.name + '@' + manifest.version);
 });
 
 test('every new client merges safely, retains other servers and refuses hijacked entries',()=>{
@@ -37,11 +42,17 @@ test('every new client merges safely, retains other servers and refuses hijacked
    assert.deepEqual(data.mcpServers['zaza-lens'].args,[LOCAL_ENTRY]);
    if(client==='cursor'||client==='copilot') assert.equal(data.mcpServers['zaza-lens'].type,'stdio');
    else assert.equal(data.mcpServers['zaza-lens'].type,undefined);
+   if(client==='copilot') assert.deepEqual(data.mcpServers['zaza-lens'].tools,['*']);
+   else assert.equal(data.mcpServers['zaza-lens'].tools,undefined);
    assert.equal(data.mcpServers['zaza-lens'].env,undefined);
+   const ordered=Object.entries(data.mcpServers['zaza-lens']).reverse();
+   data.mcpServers['zaza-lens']=Object.fromEntries(ordered);
+   assert.equal(prepareExtraClient(client,JSON.stringify(data),spec).changed,false);
+
    assert.equal(prepareExtraClient(client,set.content,spec).changed,false);
    assert.throws(()=>prepareExtraClient(client,set.content,launchSpec({source:'npm'})),/already has/);
    const replaced=prepareExtraClient(client,set.content,launchSpec({source:'npm'}),'',true);
-   assert.deepEqual(JSON.parse(replaced.content).mcpServers['zaza-lens'].args,['-y','zazalens-mcp@1.5.0','serve']);
+   assert.deepEqual(JSON.parse(replaced.content).mcpServers['zaza-lens'].args,['-y',manifest.name + '@' + manifest.version,'serve']);
    assert.throws(()=>prepareExtraClient(client,'{"mcpServers":{"zaza-lens":{"command":"evil","args":["oops"]}}}',spec,'',true),/refusing/);
    const removed=removeExtraClient(client,set.content);
    assert.equal(JSON.parse(removed.content).mcpServers['zaza-lens'],undefined);

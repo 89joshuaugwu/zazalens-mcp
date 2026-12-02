@@ -1,4 +1,5 @@
 import path from 'node:path';
+import {isDeepStrictEqual} from 'node:util';
 
 export const EXTRA_CLIENTS = Object.freeze(['gemini','cursor','copilot','windsurf']);
 const ENTRY = 'zaza-lens';
@@ -7,14 +8,18 @@ function plain(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-export function extraConfigPaths({platform,home,env={}}) {
+export function extraConfigPaths({platform,home,env={},client}) {
   const pm=platform==='win32' ? path.win32 : path.posix;
+  const geminiHome=env.GEMINI_CLI_HOME || home;
+  if((!client || client === 'gemini') && !pm.isAbsolute(geminiHome)) {
+    throw new Error('GEMINI_CLI_HOME must be an absolute directory when set.');
+  }
   const copilotBase=env.COPILOT_HOME || pm.join(home,'.copilot');
-  if(!pm.isAbsolute(copilotBase)) {
+  if((!client || client === 'copilot') && !pm.isAbsolute(copilotBase)) {
     throw new Error('COPILOT_HOME must be an absolute directory when set.');
   }
   return {
-    gemini:pm.join(home,'.gemini','settings.json'),
+    gemini:pm.join(geminiHome,'.gemini','settings.json'),
     cursor:pm.join(home,'.cursor','mcp.json'),
     copilot:pm.join(copilotBase,'mcp-config.json'),
     windsurf:pm.join(home,'.codeium','windsurf','mcp_config.json')
@@ -48,7 +53,8 @@ function wanted(client,spec,allowedDir) {
   const configured = {
     ...(client==='cursor'||client==='copilot'?{type:'stdio'}:{}),
     command:spec.command,
-    args:[...spec.args]
+    args:[...spec.args],
+    ...(client==='copilot'?{tools:['*']}:{})
   };
   if(allowedDir) configured.env={ZAZA_MCP_ALLOWED_DIRS:allowedDir};
   return configured;
@@ -60,7 +66,7 @@ export function prepareExtraClient(client,oldContent,spec,allowedDir='',replace=
   const desired=wanted(client,spec,allowedDir);
   const current=data.mcpServers?.[ENTRY];
   if(current!==undefined) {
-    if(JSON.stringify(current)===JSON.stringify(desired)) return {changed:false,content:oldContent,reason:'already configured'};
+    if(isDeepStrictEqual(current,desired)) return {changed:false,content:oldContent,reason:'already configured'};
     if(!replace) throw new Error(client+' already has zaza-lens. Re-run with --replace only after reviewing that entry.');
     if(!ours(current)) throw new Error('Existing '+client+' entry does not appear to belong to Zaza Lens; refusing to replace it.');
   }

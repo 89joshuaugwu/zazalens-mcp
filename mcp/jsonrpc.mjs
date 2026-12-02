@@ -1,8 +1,9 @@
+import manifest from '../package.json' with { type: 'json' };
 import { definitions, listedTools, INSTRUCTIONS } from './registry.mjs';
 
 export const MODERN_VERSION='2026-07-28';
 export const LEGACY_VERSIONS=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
-export const SERVER_INFO={name:'zaza-lens',version:'1.4.0'};
+export const SERVER_INFO={name:'zaza-lens',version:manifest.version};
 const modernMeta={'io.modelcontextprotocol/serverInfo':SERVER_INFO};
 const jsonError=(id,code,message,data)=>({jsonrpc:'2.0',id,error:{code,message,...(data?{data}:{})}});
 const jsonOk=(id,result)=>({jsonrpc:'2.0',id,result});
@@ -11,8 +12,8 @@ const hasModernTag=(params)=>!!params?._meta?.['io.modelcontextprotocol/protocol
 function meta(result,modernEra) { return modernEra ? {resultType:'complete',...result,_meta:{...(result._meta||{}),...modernMeta}} : result; }
 function validateArgs(schema,args) {
   if (!args || typeof args!=='object' || Array.isArray(args)) throw new Error('Tool arguments must be a JSON object.');
-  for (const key of schema.required ?? []) if (!(key in args)) throw new Error('Missing required argument: '+key);
-  for (const key of Object.keys(args)) if (!(key in schema.properties)) throw new Error('Unexpected argument: '+key);
+  for (const key of schema.required ?? []) if (!Object.hasOwn(args,key)) throw new Error('Missing required argument: '+key);
+  for (const key of Object.keys(args)) if (!Object.hasOwn(schema.properties,key)) throw new Error('Unexpected argument: '+key);
   for (const [key,val] of Object.entries(args)) {
     const def=schema.properties[key];
     if (def.type==='string' && typeof val!=='string') throw new Error(key+' must be a string.');

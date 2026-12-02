@@ -1,3 +1,4 @@
+import manifest from '../package.json' with { type: 'json' };
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
@@ -8,7 +9,7 @@ import {extraConfigPaths,prepareExtraClient,removeExtraClient,EXTRA_CLIENTS} fro
 export const SERVER = 'zaza_lens';
 export const CLAUDE_SERVER = 'zaza-lens';
 export const GITHUB_SPEC = 'github:89joshuaugwu/zazalens-mcp';
-export const NPM_SPEC = 'zazalens-mcp@1.5.0';
+export const NPM_SPEC = manifest.name + '@' + manifest.version;
 export const LOCAL_ENTRY = fileURLToPath(new URL('../mcp/stdio.mjs', import.meta.url));
 
 function isObject(value) {
@@ -34,7 +35,7 @@ export function launchSpec({source = 'npm', ref = '', platform = process.platfor
   return {command: platform === 'win32' ? 'npx.cmd' : 'npx', args};
 }
 
-export function configPaths({platform = process.platform, home = os.homedir(), env = process.env} = {}) {
+export function configPaths({platform = process.platform, home = os.homedir(), env = process.env, client} = {}) {
   const pm = platform === 'win32' ? path.win32 : path.posix;
   if (!home || !pm.isAbsolute(home)) throw new Error('A valid home directory is required.');
   const claude = platform === 'win32'
@@ -42,7 +43,7 @@ export function configPaths({platform = process.platform, home = os.homedir(), e
     : platform === 'darwin'
       ? pm.join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')
       : pm.join(home, '.config', 'Claude', 'claude_desktop_config.json');
-  return {claude, codex: pm.join(home, '.codex', 'config.toml'), ...extraConfigPaths({platform,home,env})};
+  return {claude, codex: pm.join(home, '.codex', 'config.toml'), ...extraConfigPaths({platform,home,env,client})};
 }
 
 export function tomlString(value) {return JSON.stringify(value);}
@@ -200,7 +201,7 @@ export function removeClaude(content) {
   return {changed:true,content:JSON.stringify(data,null,2)+'\n'};
 }
 export async function prepareUninstall(client, {platform=process.platform,home=os.homedir(),env=process.env}={}) {
-  const paths=configPaths({platform,home,env});
+  const paths=configPaths({platform,home,env,client});
   const filePath=paths[client];
   if(!filePath)throw new Error('Unsupported MCP client: '+client);
   const previous=await getCurrentFile(filePath);
@@ -209,7 +210,7 @@ export async function prepareUninstall(client, {platform=process.platform,home=o
 }
 
 export async function prepareSetup(client, {source='npm',ref='',allowedDir='',replace=false,platform=process.platform,home=os.homedir(),env=process.env} = {}) {
-  const paths=configPaths({platform,home,env});
+  const paths=configPaths({platform,home,env,client});
   const filePath=paths[client];
   if(!filePath) throw new Error('Unsupported MCP client: '+client);
   const previous=await getCurrentFile(filePath);

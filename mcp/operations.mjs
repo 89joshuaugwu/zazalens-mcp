@@ -25,8 +25,7 @@ function readIds(value) {
   return value;
 }
 function readBase64(value, maxBytes = MAX_IMAGE_BYTES) {
-  if (typeof value !== 'string' || !value || value.length > Math.ceil(maxBytes / 3) * 4 + 4 ||
-      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
+  if (typeof value !== 'string' || !value || value.length > Math.ceil(maxBytes / 3) * 4 || value.length % 4 !== 0) {
     throw new Error('Provide a valid base64 PNG, JPEG or WebP image within the size limit.');
   }
   const bytes = Buffer.from(value, 'base64');
@@ -81,7 +80,13 @@ export function cleanTextOperation(args) {
 export async function inspectImageBytes(bytes) {
   const image = new Uint8Array(bytes);
   const report = await inspectImageDetailed(image);
-  return summarizedReport(report, {mime_type:imageMime(report.format), bytes:image.byteLength, changes_made:false});
+  const markers = report.findings.filter(f => f.credential);
+  const marker = markers.some(f => f.credential.marker === 'c2pa_manifest_store_uuid')
+    ? 'c2pa_manifest_store_uuid' : markers.length ? 'container_only' : 'no_supported_marker_found';
+  return summarizedReport(report, {
+    mime_type:imageMime(report.format), bytes:image.byteLength, changes_made:false,
+    provenance:{marker,signature:'not_checked',signer:'not_checked',asset_binding:'not_checked',watermarks:'not_checked'}
+  });
 }
 export async function cleanImageBytes(bytes, ids) {
   const selection = readIds(ids);

@@ -38,6 +38,10 @@ function exifSummary(data) {
   return fields.join('\n');
 }
 function classifyField(label,value) {
+    // Field names can declare a generator even when the product is unfamiliar.
+    // Retain the exact editable claim without turning it into verified attribution.
+    const role = /^(?:generator|generator[ _-]?name|ai[ _-]?generator|generation[ _-]?tool)$/i.test(label)
+      ? 'declared_generator' : /^(?:software|creator[ _-]?tool)$/i.test(label) ? 'declared_software' : null;
     const match = value.match(knownTools);
     let reason = match ? 'Tool name mentioned: '+match[0]+'. A mention alone does not establish how the image was created.' : '';
     if (!reason && /^parameters$/i.test(label) && /\bSteps:\s*\d+/i.test(value) &&
@@ -50,8 +54,12 @@ function classifyField(label,value) {
     if (!reason && /(?:http:\/\/|https:\/\/)cv\.iptc\.org\/newscodes\/digitalsourcetype\/(?:trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia)\b/.test(value)) {
       reason = 'The field contains an IPTC digital source type associated with generative AI.';
     }
+    if (!reason && role==='declared_generator' && value.trim()) {
+      reason = 'The file names a generator in an editable metadata field.';
+    }
     const detail = reason ? value+'\n'+reason : value || '(empty field)';
-    return {detail,kind:reason ? 'ai-clue' : 'metadata'};
+    return {detail,kind:reason ? 'ai-clue' : 'metadata', declaration:role && value.trim()
+      ? {type:role, value, status:'self_reported'} : null};
 }
 function scan(bytes) {
   if (!(bytes instanceof Uint8Array)) fail('Choose an image file to inspect.');
@@ -66,8 +74,9 @@ function scan(bytes) {
     blocks.push({start,end,id,tag,removable});
   }
   function metadata(start,end,tag,label,value,removable=true) {
-    const {detail,kind} = classifyField(label,value);
+    const {detail,kind,declaration} = classifyField(label,value);
     add(start,end,tag,label,detail,kind,removable);
+    if(declaration) findings[findings.length-1].declaration=declaration;
   }
   function credential(start,end,tag,body) {
     // In the first superbox, the description box names the content type.
@@ -75,6 +84,10 @@ function scan(bytes) {
     add(start,end,tag,identified ? 'Content Credentials marker' : 'Provenance container marker',
       identified ? 'C2PA manifest-store UUID 63327061-0011-0010-8000-00aa00389b71. Signature not verified.' :
       'A provenance-capable container is present. Manifest contents and signature were not verified.', 'credential',false);
+    findings[findings.length-1].credential = {
+      marker:identified ? 'c2pa_manifest_store_uuid' : 'container_only',
+      signature:'not_checked', signer:'not_checked', asset_binding:'not_checked'
+    };
   }
   function exif(start,end,tag,data) {
     const summary = exifSummary(data);
@@ -107,8 +120,8 @@ function scan(bytes) {
           if (data[body]!==0) fail('Invalid PNG text compression method.');
           body++;
         }
-        metadata(p,end,tag,key,compressed ? 'Compressed text field “'+key+'” ('+(n-body)+' stored bytes). Value was not decoded.' :
-          preview(data.subarray(body),tag==='iTXt'));
+        if (compressed) add(p,end,tag,key,'Compressed text field ('+(n-body)+' stored bytes). Value was not decoded.');
+        else metadata(p,end,tag,key,preview(data.subarray(body),tag==='iTXt'));
         if (compressed) blocks[blocks.length-1].compressed = {offset:p+8+body,length:n-body,unicode:tag==='iTXt'};
       } else if (tag==='caBX') credential(p,end,tag,data);
       else if (tag==='eXIf') exif(p,end,tag,data);
@@ -241,6 +254,7 @@ export async function inspectImageDetailed(bytes) {
       const value=preview(inflated.bytes,compressed.unicode)+(inflated.partial ? ' … [excerpt]' : '');
       const evidence=classifyField(findings[i].label,value);
       findings[i].kind=evidence.kind;
+      if(evidence.declaration) findings[i].declaration=evidence.declaration;
       findings[i].value=evidence.detail+'\n'+block.tag+' · byte '+block.start+' · '+(block.end-block.start)+' bytes';
       if(inflated.partial) partial++;
     } catch {invalid++;}
