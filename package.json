@@ -41,5 +41,10 @@
     "image-metadata",
     "codex",
     "claude"
-  ]
+  ],
+  "license": "MIT",
+  "homepage": "https://zazalens.vercel.app/connect",
+  "bugs": {
+    "url": "https://github.com/89joshuaugwu/zazalens-mcp/issues"
+  }
 }
