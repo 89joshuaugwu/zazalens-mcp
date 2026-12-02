@@ -50,7 +50,7 @@ This removes only Zaza Lens entries and creates backups. It does not delete the 
 
 ## If you get EALLOWGIT
 
-npm 12 blocks Git packages by default, so the older command `npx -y github:89joshuaugwu/zazalens-mcp ...` may fail. You did not break anything. **Use the local clone above** instead of disabling npm's Git dependency guard globally. After the owner publishes the verified versioned npm package, users will be able to run the much simpler `npx -y zazalens-mcp@1.4.0 setup codex` command.
+npm 12 blocks Git packages by default, so the older command `npx -y github:89joshuaugwu/zazalens-mcp ...` may fail. You did not break anything. **Use the local clone above** instead of disabling npm's Git dependency guard globally. The published npm v1.4.0 package supports the simpler command `npx -y zazalens-mcp@1.4.0 setup codex`.
 
 ## Troubleshooting
 
@@ -67,4 +67,4 @@ Claude web cannot start a program from your PC using the traditional local MCP c
 
 ## For the npm package owner
 
-Read [NPM_RELEASE_CHECKLIST.md](NPM_RELEASE_CHECKLIST.md) before publishing. Signup, verified email, 2FA, license decision, package-name check, prepublish tests and fresh-client tests are required steps. The website's one-command npm command must remain labeled **not yet published** until independently verified.
+Version 1.4.0 was published to npm under the `buildwithzaza` account. For future versions, follow [NPM_RELEASE_CHECKLIST.md](NPM_RELEASE_CHECKLIST.md): use verified email, 2FA or trusted publishing, package review, prepublish tests, and fresh-client smoke tests. Each new version must be published separately.
