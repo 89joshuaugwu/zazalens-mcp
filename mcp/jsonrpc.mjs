@@ -2,7 +2,7 @@ import { definitions, listedTools, INSTRUCTIONS } from './registry.mjs';
 
 export const MODERN_VERSION='2026-07-28';
 export const LEGACY_VERSIONS=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
-export const SERVER_INFO={name:'zaza-lens',version:'1.3.0'};
+export const SERVER_INFO={name:'zaza-lens',version:'1.4.0'};
 const modernMeta={'io.modelcontextprotocol/serverInfo':SERVER_INFO};
 const jsonError=(id,code,message,data)=>({jsonrpc:'2.0',id,error:{code,message,...(data?{data}:{})}});
 const jsonOk=(id,result)=>({jsonrpc:'2.0',id,result});

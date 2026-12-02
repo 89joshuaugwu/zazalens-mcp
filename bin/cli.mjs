@@ -4,7 +4,7 @@ import {stat} from 'node:fs/promises';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createInterface} from 'node:readline/promises';
-import {prepareSetup,saveConfig} from './config.mjs';
+import {prepareSetup,prepareUninstall,saveConfig} from './config.mjs';
 
 function help() {
   console.log(`Zaza Lens MCP: inspect evidence, preserve originals.
@@ -15,10 +15,12 @@ Commands:
   zazalens-mcp setup codex            Connect to Codex CLI / VS Code extension
   zazalens-mcp setup claude           Connect to Claude Desktop
   zazalens-mcp setup both             Connect to both apps
+  zazalens-mcp uninstall both         Remove Zaza Lens from both apps (backups kept)
 
 Setup options:
-  --source github                     Use the public GitHub repo before npm release
-  --source npm                        Use the published npm package (default)
+  --source local                      Run from a permanent Git clone, no npm download
+  --source github                     Explicitly allow Git for this command on npm 12 (advanced)
+  --source npm                        Use the published, version-pinned npm package (default)
   --ref <git-tag-or-commit>           Pin a GitHub release (github source only)
   --allow-images <existing-folder>    Opt into local image-file tools for one folder
   --dry-run                           Preview planned changes without modifying files
@@ -26,12 +28,13 @@ Setup options:
   --yes                               Accept the configuration change without prompting
 
 First install from GitHub (Node.js 22+):
-  npx -y github:89joshuaugwu/zazalens-mcp setup codex --source github
-  npx -y github:89joshuaugwu/zazalens-mcp setup claude --source github
+  git clone https://github.com/89joshuaugwu/zazalens-mcp.git
+  cd zazalens-mcp
+  node bin/cli.mjs setup both --source local
 
-After publishing the npm package:
-  npx -y zazalens-mcp setup codex
-  npx -y zazalens-mcp setup claude
+After publishing the npm package (not yet available):
+  npx -y zazalens-mcp@1.4.0 setup codex
+  npx -y zazalens-mcp@1.4.0 setup claude
 
 Local file access is OFF unless --allow-images is supplied.
 `);
@@ -49,7 +52,7 @@ function parseOptions(args) {
     else if(arg==='--replace') options.replace=true;
     else throw new Error('Unknown setup option: '+arg);
   }
-  if(!['npm','github'].includes(options.source)) throw new Error('--source must be npm or github.');
+  if(!['npm','github','local'].includes(options.source)) throw new Error('--source must be npm, github or local.');
   if(options.ref && options.source!=='github') throw new Error('--ref requires --source github.');
   if(options.allowedDir===undefined || options.source===undefined || options.ref===undefined) throw new Error('Missing option value.');
   return options;
@@ -102,6 +105,32 @@ async function install(target,args){
   console.log('Done. Restart your assistant and check its connected MCP tools.');
 }
 
+
+async function uninstall(target,args){
+  if(!['codex','claude','both'].includes(target))throw new Error('Choose uninstall codex, uninstall claude or uninstall both.');
+  let dryRun=false,yes=false;
+  for(const arg of args){
+    if(arg==='--dry-run')dryRun=true;
+    else if(arg==='--yes')yes=true;
+    else throw new Error('Unknown uninstall option: '+arg);
+  }
+  const targets=target==='both'?['codex','claude']:[target];
+  const plans=[];
+  for(const client of targets)plans.push(await prepareUninstall(client));
+  console.log('Zaza Lens MCP uninstall (configuration only)');
+  for(const plan of plans)console.log('  '+plan.client+': '+plan.filePath+' ('+(plan.changed?'remove entry':'not installed')+')');
+  console.log('  Other MCP servers and local source files will be kept.');
+  if(dryRun){console.log('Dry run only. No changes made.');return;}
+  if(plans.every(plan=>!plan.changed)){console.log('No Zaza Lens entries found. No changes made.');return;}
+  if(!yes && !await askConsent()) {console.log('Cancelled. No files changed.');return;}
+  for(const plan of plans){
+    if(!plan.changed)continue;
+    await saveConfig(plan.filePath,plan.previous,plan.content);
+    console.log('Removed '+plan.client+' entry.');
+  }
+  console.log('Done. Restart your assistant. Backups were preserved.');
+}
+
 async function main(){
   const [command,...args]=process.argv.slice(2);
   if(!command || command==='--help' || command==='help' || command==='-h'){help();return;}
@@ -115,6 +144,9 @@ async function main(){
   }
   if(command==='setup'){
     await install(args[0],args.slice(1));return;
+  }
+  if(command==='uninstall'){
+    await uninstall(args[0],args.slice(1));return;
   }
   throw new Error('Unknown command: '+command+'. Run zazalens-mcp --help.');
 }

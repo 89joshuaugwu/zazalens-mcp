@@ -1,3 +1,11 @@
+## v1.4.0 (planned npm release, 2026-12-02)
+
+- Add `--source local` for a permanent, fully offline-after-clone MCP install without npm 12 Git-source downloads.
+- Pin planned npm launch to `zazalens-mcp@1.4.0`; Git-source launch now opts into `--allow-git=root` **only when explicitly selected**.
+- Add `uninstall codex|claude|both`, with ownership checks, backups, and no removal of unrelated MCP entries.
+- Add local installation, migration and uninstall regression tests.
+- Warn that `EALLOWGIT` is an npm behavior and avoid recommending global npm security downgrades.
+
 # Changelog
 
 ## 1.3.0 - 2026-12-02

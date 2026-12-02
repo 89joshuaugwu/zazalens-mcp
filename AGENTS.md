@@ -18,4 +18,4 @@ Features: `inspect_text`, `clean_text`, `inspect_image`, `clean_image`; optional
 
 ## One-command setup
 
-Use `npx -y github:89joshuaugwu/zazalens-mcp setup codex --source github` (or `claude`) only with the user's approval. The installer shows the config path and asks before writing. Do not use the shorter npm name until the npm package is independently verified as published. For existing installations, inspect first and use `--replace` only with explicit permission. No local folders are accessible without `--allow-images`.
+Use a permanent clone with `node bin/cli.mjs setup codex --source local` (or `claude`) with the user's approval. npm 12 blocks Git-based npx downloads by default (`EALLOWGIT`). The installer shows the config path and asks before writing. Do not use the shorter npm name until the npm package is independently verified as published. For existing installations, inspect first and use `--replace` only with explicit permission. No local folders are accessible without `--allow-images`.

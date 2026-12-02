@@ -2,11 +2,13 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 export const SERVER = 'zaza_lens';
 export const CLAUDE_SERVER = 'zaza-lens';
 export const GITHUB_SPEC = 'github:89joshuaugwu/zazalens-mcp';
-export const NPM_SPEC = 'zazalens-mcp';
+export const NPM_SPEC = 'zazalens-mcp@1.4.0';
+export const LOCAL_ENTRY = fileURLToPath(new URL('../mcp/stdio.mjs', import.meta.url));
 
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -20,7 +22,15 @@ export function packageSpec(source = 'npm', ref = '') {
 }
 
 export function launchSpec({source = 'npm', ref = '', platform = process.platform} = {}) {
-  return {command: platform === 'win32' ? 'npx.cmd' : 'npx', args: ['-y', packageSpec(source, ref), 'serve']};
+  if (source === 'local') {
+    if (ref) throw new Error('--ref is not supported with --source local.');
+    // This is a permanent clone/extracted folder, not a transient npx cache entry.
+    return {command: process.execPath, args: [LOCAL_ENTRY]};
+  }
+  const args = source === 'github'
+    ? ['--allow-git=root', '-y', packageSpec(source, ref), 'serve']
+    : ['-y', packageSpec(source, ref), 'serve'];
+  return {command: platform === 'win32' ? 'npx.cmd' : 'npx', args};
 }
 
 export function configPaths({platform = process.platform, home = os.homedir(), env = process.env} = {}) {
@@ -135,6 +145,66 @@ export async function saveConfig(filePath, previous, newContent) {
     await fs.writeFile(tmp,newContent,{mode:previous.mode || 0o600,flag:'wx'});
     await fs.rename(tmp,filePath);
   } finally {await fs.rm(tmp,{force:true}).catch(()=>{});}
+}
+
+
+function codexSections(content) {
+  const headers=[...content.matchAll(/^[ \t]*\[([^\]\r\n]+)\][ \t]*(?:#.*)?$/gm)];
+  const sections=headers.map((match,index)=>({
+    name:match[1].replace(/[\s'"]/g,''),
+    start:match.index,
+    end:headers[index+1]?.index ?? content.length
+  }));
+  const owned=sections.filter(item=>item.name === 'mcp_servers.zaza_lens' || item.name === 'mcp_servers.zaza_lens.env');
+  return {sections,owned};
+}
+function stripOwnedCodexSections(content, sections, owned) {
+  const positions=new Set(owned.map(item=>item.start));
+  let cleaned='',position=0;
+  for(const entry of sections) {
+    if(!positions.has(entry.start))continue;
+    cleaned+=content.slice(position,entry.start);
+    position=entry.end;
+  }
+  cleaned+=content.slice(position);
+  return cleaned;
+}
+function assertOurCodexEntry(content, sections, owned) {
+  const entry=owned.find(item=>item.name==='mcp_servers.zaza_lens');
+  if(!entry) throw new Error('Orphan Zaza Lens Codex env section; review config manually.');
+  const section=content.slice(entry.start,entry.end);
+  const body=section.slice(section.indexOf('\n')+1);
+  const launchLines=body.split('\n').filter(line=>/^\s*(?:command|args)\s*=/.test(line)).join('\n');
+  if(!/zazalens-mcp|zaza[-_]lens|mcp[\\/]stdio\.mjs/i.test(launchLines)) {
+    throw new Error('Existing Codex entry does not appear to belong to Zaza Lens; refusing to change it.');
+  }
+}
+export function removeCodex(content) {
+  if(typeof content!=='string')throw new Error('Expected Codex config text.');
+  const {sections,owned}=codexSections(content);
+  if(!owned.length)return {changed:false,content,reason:'not installed'};
+  assertOurCodexEntry(content,sections,owned);
+  return {changed:true,content:stripOwnedCodexSections(content,sections,owned).trimEnd()+'\n'};
+}
+export function removeClaude(content) {
+  let data;
+  try {data=content.trim()?JSON.parse(content):{};}
+  catch {throw new Error('Claude configuration contains invalid JSON; it was not changed.');}
+  if(!isObject(data))throw new Error('Claude configuration must be a JSON object.');
+  if(data.mcpServers!==undefined && !isObject(data.mcpServers))throw new Error('Claude mcpServers must be a JSON object.');
+  const existing=data.mcpServers?.[CLAUDE_SERVER];
+  if(existing===undefined)return {changed:false,content,reason:'not installed'};
+  if(!isOurClaudeEntry(existing))throw new Error('Existing Claude entry does not appear to belong to Zaza Lens; refusing to remove it.');
+  delete data.mcpServers[CLAUDE_SERVER];
+  return {changed:true,content:JSON.stringify(data,null,2)+'\n'};
+}
+export async function prepareUninstall(client, {platform=process.platform,home=os.homedir(),env=process.env}={}) {
+  const paths=configPaths({platform,home,env});
+  const filePath=paths[client];
+  if(!filePath)throw new Error('Client must be codex or claude.');
+  const previous=await getCurrentFile(filePath);
+  const result=client==='codex'?removeCodex(previous.content):removeClaude(previous.content);
+  return {client,filePath,previous,...result};
 }
 
 export async function prepareSetup(client, {source='npm',ref='',allowedDir='',replace=false,platform=process.platform,home=os.homedir(),env=process.env} = {}) {
