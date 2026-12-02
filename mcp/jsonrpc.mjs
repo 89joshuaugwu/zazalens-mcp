@@ -12,8 +12,8 @@ const hasModernTag=(params)=>!!params?._meta?.['io.modelcontextprotocol/protocol
 function meta(result,modernEra) { return modernEra ? {resultType:'complete',...result,_meta:{...(result._meta||{}),...modernMeta}} : result; }
 function validateArgs(schema,args) {
   if (!args || typeof args!=='object' || Array.isArray(args)) throw new Error('Tool arguments must be a JSON object.');
-  for (const key of schema.required ?? []) if (!(key in args)) throw new Error('Missing required argument: '+key);
-  for (const key of Object.keys(args)) if (!(key in schema.properties)) throw new Error('Unexpected argument: '+key);
+  for (const key of schema.required ?? []) if (!Object.hasOwn(args,key)) throw new Error('Missing required argument: '+key);
+  for (const key of Object.keys(args)) if (!Object.hasOwn(schema.properties,key)) throw new Error('Unexpected argument: '+key);
   for (const [key,val] of Object.entries(args)) {
     const def=schema.properties[key];
     if (def.type==='string' && typeof val!=='string') throw new Error(key+' must be a string.');

@@ -25,8 +25,7 @@ function readIds(value) {
   return value;
 }
 function readBase64(value, maxBytes = MAX_IMAGE_BYTES) {
-  if (typeof value !== 'string' || !value || value.length > Math.ceil(maxBytes / 3) * 4 + 4 ||
-      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
+  if (typeof value !== 'string' || !value || value.length > Math.ceil(maxBytes / 3) * 4 || value.length % 4 !== 0) {
     throw new Error('Provide a valid base64 PNG, JPEG or WebP image within the size limit.');
   }
   const bytes = Buffer.from(value, 'base64');

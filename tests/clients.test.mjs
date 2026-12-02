@@ -1,3 +1,4 @@
+import manifest from '../package.json' with { type: 'json' };
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
@@ -25,7 +26,7 @@ test('platform-specific personal configuration files are correct and never proje
  assert.equal(isolated.gemini,'/profiles/demo/.gemini/settings.json');
  assert.throws(()=>extraConfigPaths({platform:'linux',home:'/home/dev',env:{GEMINI_CLI_HOME:'relative'}}),/absolute/);
  assert.equal(configPaths({platform:'linux',home:'/home/dev',client:'cursor',env:{GEMINI_CLI_HOME:'relative',COPILOT_HOME:'relative'}}).cursor,'/home/dev/.cursor/mcp.json');
- assert.equal(NPM_SPEC,'zazalens-mcp@1.5.0');
+ assert.equal(NPM_SPEC,manifest.name + '@' + manifest.version);
 });
 
 test('every new client merges safely, retains other servers and refuses hijacked entries',()=>{
@@ -51,7 +52,7 @@ test('every new client merges safely, retains other servers and refuses hijacked
    assert.equal(prepareExtraClient(client,set.content,spec).changed,false);
    assert.throws(()=>prepareExtraClient(client,set.content,launchSpec({source:'npm'})),/already has/);
    const replaced=prepareExtraClient(client,set.content,launchSpec({source:'npm'}),'',true);
-   assert.deepEqual(JSON.parse(replaced.content).mcpServers['zaza-lens'].args,['-y','zazalens-mcp@1.5.0','serve']);
+   assert.deepEqual(JSON.parse(replaced.content).mcpServers['zaza-lens'].args,['-y',manifest.name + '@' + manifest.version,'serve']);
    assert.throws(()=>prepareExtraClient(client,'{"mcpServers":{"zaza-lens":{"command":"evil","args":["oops"]}}}',spec,'',true),/refusing/);
    const removed=removeExtraClient(client,set.content);
    assert.equal(JSON.parse(removed.content).mcpServers['zaza-lens'],undefined);
