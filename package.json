@@ -1,0 +1,17 @@
+{
+  "name": "zazalens-mcp",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Free, dependency-free local MCP tools for inspecting text formatting and image metadata.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node mcp/stdio.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node setup/check.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/89joshuaugwu/zazalens-mcp.git"
+  }
+}
