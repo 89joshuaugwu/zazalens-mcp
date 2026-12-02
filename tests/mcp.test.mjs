@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, mkdtemp, writeFile, rm, stat, realpath } from 'node:fs/promises';
+import { readFile, mkdtemp, writeFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import {realpathSync} from 'node:fs';
 import { crc32 } from 'node:zlib';
 import { dispatchRpc, MODERN_VERSION } from '../mcp/jsonrpc.mjs';
 import { inspectTextOperation, cleanTextOperation, inspectImageBytes, cleanImageBytes } from '../mcp/operations.mjs';
@@ -108,13 +107,7 @@ test('local file tools require explicit directories and do not overwrite existin
     const image=path.join(root,'picture.png');
     await writeFile(image,interesting);
     const tools=makeLocalFileDefinitions({ZAZA_MCP_ALLOWED_DIRS:root});
-    let inspected;
-    try {inspected=await tools[0].run({path:image});}
-    catch(error) {
-      const canonicalRoot=realpathSync(root);
-      const canonicalImage=await realpath(image);
-      throw new Error('Allowed-path diagnostic '+JSON.stringify({root,image,canonicalRoot,canonicalImage,relative:path.relative(canonicalRoot,canonicalImage)})+': '+error.message);
-    }
+    const inspected=await tools[0].run({path:image});
     const selected=inspected.findings.find(x=>x.label==='Software');
     const out=await tools[1].run({path:image,finding_ids:[selected.id]});
     const saved=await readFile(out.cleaned_path);

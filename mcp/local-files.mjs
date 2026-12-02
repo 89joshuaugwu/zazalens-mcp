@@ -1,5 +1,9 @@
 import { readFile, writeFile, realpath, stat } from 'node:fs/promises';
 import { realpathSync } from 'node:fs';
+// Use native canonicalization for allowed roots: fs.promises.realpath() uses
+// native semantics too. On Windows, non-native realpathSync() may retain a
+// short 8.3 directory alias while realpath() expands it, falsely rejecting
+// legitimate files within the explicitly allowed folder.
 import path from 'node:path';
 import { inspectImageBytes, cleanImageBytes, MAX_LOCAL_IMAGE_BYTES } from './operations.mjs';
 
@@ -14,7 +18,7 @@ function validPath(p) {
   return path.resolve(p);
 }
 export function makeLocalFileDefinitions(env=process.env) {
-  const roots=(env.ZAZA_MCP_ALLOWED_DIRS??'').split(path.delimiter).map(s=>s.trim()).filter(Boolean).map(s=>realpathSync(validPath(s)));
+  const roots=(env.ZAZA_MCP_ALLOWED_DIRS??'').split(path.delimiter).map(s=>s.trim()).filter(Boolean).map(s=>realpathSync.native(validPath(s)));
   if(!roots.length) return [];
   async function checkedExisting(file) {
     const full=await realpath(validPath(file));
