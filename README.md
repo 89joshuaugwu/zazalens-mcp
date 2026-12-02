@@ -6,58 +6,64 @@ This repository is intended for `https://github.com/89joshuaugwu/zazalens-mcp`.
 
 Zaza Lens reads hidden Unicode characters in text and supported metadata in PNG, JPEG and WebP images. A tool name or metadata value is a clue, **not proof that content came from AI**. The server cannot reliably identify AI-written text, detect invisible image watermarks or verify Content Credentials signatures. It does not claim to erase AI fingerprints.
 
-## One-command setup from GitHub (recommended for a new installation)
+## Install now: local Git clone (works with npm 12)
 
-Install **Node.js 22 or newer** (includes npm and `npx`). Review the public source code before running a remote installer. On Windows, use PowerShell or VS Code's integrated terminal. Then run **one** of these commands:
+The older command `npx -y github:89joshuaugwu/zazalens-mcp ...` can fail with `EALLOWGIT` on npm 12. npm 12 disables Git-source dependencies by default. **Do not change your global npm configuration just to install Zaza Lens.**
 
-**Codex CLI or Codex in VS Code**
-
-```powershell
-npx -y github:89joshuaugwu/zazalens-mcp setup codex --source github
-```
-
-**Claude Desktop**
+Install Node.js 22+ (Node.js 24 LTS recommended) and Git first. In PowerShell, clone into a **permanent** folder, separate from other projects:
 
 ```powershell
-npx -y github:89joshuaugwu/zazalens-mcp setup claude --source github
+New-Item -ItemType Directory -Force "$HOME\Tools" | Out-Null
+cd "$HOME\Tools"
+git clone https://github.com/89joshuaugwu/zazalens-mcp.git
+cd .\zazalens-mcp
+node .\setup\check.mjs
+node .\bin\cli.mjs setup both --source local
 ```
 
-**Both applications**
+You can replace `both` with `codex` or `claude`. The installer shows its plan and asks before writing configs. If you already had a Zaza Lens MCP entry, inspect it first, then use `--replace` only when appropriate. It **does not** overwrite other MCP servers, makes a backup before modifying an existing file, and leaves local image folder access off.
+
+**Keep the folder where you installed it.** Your client now launches `mcp/stdio.mjs` from that location, without downloading GitHub code at each startup. Restart the AI assistant after setup.
+
+To preview without writing:
 
 ```powershell
-npx -y github:89joshuaugwu/zazalens-mcp setup both --source github
+node .\bin\cli.mjs setup both --source local --dry-run
 ```
 
-The installer checks the local MCP server, displays the exact configuration files and launcher command, and **asks you before writing**. It preserves other MCP servers and backs up existing config files. Local image-folder access remains OFF. Restart Claude Desktop or Codex after setup.
-
-If Zaza Lens is **already configured from the old ZIP**, inspect your old entry first, then add `--replace` to upgrade it. It refuses to replace entries that do not appear to belong to Zaza Lens. To preview without writing, add `--dry-run`.
-
-GitHub-based `npx` execution downloads executable code and may require Git and network access. It is convenient but should only be used with source you trust. For an auditable version, pin a published tag with `--ref vX.Y.Z` after that tag actually exists. The installer uses the repository's current default branch until pinned. It makes no changes to your global npm setup.
-
-### The shorter npm command (after npm publication)
-
-When the package owner has published a verified `zazalens-mcp` package to the npm registry, users can instead run:
+To remove just the Zaza Lens entries (backups and source remain):
 
 ```powershell
-npx -y zazalens-mcp setup codex
-npx -y zazalens-mcp setup claude
+node .\bin\cli.mjs uninstall both
 ```
 
-**These npm-registry commands are not confirmed available yet.** Do not treat this README as evidence the npm release has happened. Publishing requires an npm account with ownership of the package name and an explicit license decision. GitHub hosts the open source; GitHub alone does not publish packages to npm.
+## One-command setup from npm (after publishing)
 
-### Check the installation
-
-After restarting your AI assistant, ask it to use Zaza Lens to inspect text containing a zero-width character. Or run the no-write health check:
+When an **official** `zazalens-mcp@1.4.0` package has been published and verified on npm, users can run:
 
 ```powershell
-npx -y github:89joshuaugwu/zazalens-mcp doctor
+npx -y zazalens-mcp@1.4.0 setup codex
+npx -y zazalens-mcp@1.4.0 setup claude
+npx -y zazalens-mcp@1.4.0 setup both
 ```
 
-The existing manual Windows ZIP installers remain supported below.
+**Not available yet.** The owner must verify the package name, choose an explicit open-source license, publish through a secured npm account, and test the installed package on a clean Windows machine. The configured server will use the **pinned version** rather than silently upgrading on each launch. See [NPM_RELEASE_CHECKLIST.md](NPM_RELEASE_CHECKLIST.md) and [ROADMAP.md](ROADMAP.md).
+
+Advanced users who deliberately want GitHub-backed npm execution on npm 12 can pass `--allow-git=root` to a **single command**, but this explicitly relaxes npm's Git-source guard for that command. Prefer the local clone above or a verified npm release. Never set `allow-git=all` globally for this installer.
+
+### Verify installation and troubleshoot
+
+```powershell
+node --version
+npm --version
+node .\bin\cli.mjs doctor
+```
+
+If Node is not found, reinstall a supported LTS from https://nodejs.org/ and open a fresh terminal. If MCP tools are not visible, restart the connected assistant and inspect its MCP configuration. If you moved the cloned folder, update the Zaza Lens entry with `--replace` only after reviewing the old entry.
 
 ## Install it on Windows (manual fallback)
 
-1. Download this repository using **Code > Download ZIP** on GitHub (or use the attached Zaza-Lens-GitHub-MCP.zip release asset).
+1. Download this repository using **Code > Download ZIP** on GitHub (or use the attached repository release ZIP if one has been officially published).
 2. Extract it to a **permanent folder**, for example `C:\Tools\zazalens-mcp`. Do not move the folder after connecting it.
 3. Install **Node.js 22 or newer** from https://nodejs.org/ if you have not already. Check with `node --version`.
 4. Open the extracted folder and double-click `setup\Setup-Codex.cmd` **or** `setup\Setup-Claude.cmd`. Review the scripts before running them; they only connect the local server to the selected app. They require no administrator permission.

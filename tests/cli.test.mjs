@@ -4,7 +4,7 @@ import {mkdtemp, mkdir, readFile, writeFile, readdir, rm} from 'node:fs/promises
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync, spawn} from 'node:child_process';
-import {configPaths,packageSpec,launchSpec,prepareCodex,prepareClaude,codexBlock,SERVER} from '../bin/config.mjs';
+import {configPaths,packageSpec,launchSpec,prepareCodex,prepareClaude,removeCodex,removeClaude,codexBlock,SERVER,LOCAL_ENTRY} from '../bin/config.mjs';
 
 const cli=new URL('../bin/cli.mjs',import.meta.url).pathname;
 
@@ -15,11 +15,13 @@ function call(args,root){
 test('GitHub and future npm launcher use a single executable and pin refs safely',()=>{
   assert.equal(packageSpec('github'),'github:89joshuaugwu/zazalens-mcp');
   assert.equal(packageSpec('github','v1.3.0'),'github:89joshuaugwu/zazalens-mcp#v1.3.0');
-  assert.equal(packageSpec('npm'),'zazalens-mcp');
+  assert.equal(packageSpec('npm'),'zazalens-mcp@1.4.0');
   assert.throws(()=>packageSpec('github','bad\ncommand'));
   assert.throws(()=>packageSpec('npm','v1.3.0'));
   assert.equal(launchSpec({platform:'win32'}).command,'npx.cmd');
-  assert.equal(launchSpec({platform:'linux',source:'github'}).args[2],'serve');
+  assert.deepEqual(launchSpec({platform:'linux',source:'github'}).args,['--allow-git=root','-y','github:89joshuaugwu/zazalens-mcp','serve']);
+  assert.equal(launchSpec({platform:'linux',source:'local'}).args[0],LOCAL_ENTRY);
+  assert.equal(launchSpec({platform:'linux',source:'local'}).command,process.execPath);
   assert.equal(configPaths({platform:'win32',home:'C:\\Users\\Example',env:{APPDATA:'C:\\Users\\Example\\AppData\\Roaming'}}).codex,'C:\\Users\\Example\\.codex\\config.toml');
 });
 
@@ -41,7 +43,7 @@ test('Claude JSON setup preserves unrelated entries and refuses invalid or dupli
   const spec=launchSpec({source:'github',platform:'linux'});
   const first=prepareClaude(source,spec);
   assert.equal(JSON.parse(first.content).mcpServers.other.command,'echo');
-  assert.equal(JSON.parse(first.content).mcpServers['zaza-lens'].args[1],'github:89joshuaugwu/zazalens-mcp');
+  assert.equal(JSON.parse(first.content).mcpServers['zaza-lens'].args[2],'github:89joshuaugwu/zazalens-mcp');
   assert.equal(prepareClaude(first.content,spec).changed,false);
   assert.throws(()=>prepareClaude('{bad',spec),/invalid JSON/);
   assert.throws(()=>prepareClaude('{"mcpServers":{"zaza-lens":{"command":"other"}}}',spec),/already has/);
@@ -114,4 +116,62 @@ test('CLI serve subcommand keeps stdout JSON-RPC only',async()=>{
   const code=await new Promise((resolve,reject)=>{const tm=setTimeout(()=>{child.kill();reject(Error('timeout'));},5000);child.on('close',n=>{clearTimeout(tm);resolve(n);});});
   assert.equal(code,0,err);
   assert.ok(JSON.parse(out.trim()).result.tools.some(t=>t.name==='inspect_text'));
+});
+
+
+test('safe uninstall removes only Zaza Lens entries and preserves everything else',()=>{
+  const local=launchSpec({source:'local'});
+  const codex='model = "gpt-6"\n[mcp_servers.other]\ncommand = "echo"\n';
+  const withZaza=prepareCodex(codex,local,'/tmp/images').content;
+  assert.match(withZaza,/mcp_servers.zaza_lens.env/);
+  const removed=removeCodex(withZaza);
+  assert.equal(removed.changed,true);
+  assert.match(removed.content,/\[mcp_servers.other\]/);
+  assert.doesNotMatch(removed.content,/mcp_servers.zaza_lens/);
+  assert.equal(removeCodex(removed.content).changed,false);
+  assert.throws(()=>removeCodex('[mcp_servers.zaza_lens]\ncommand = "other"\nargs = ["script.js"]\n'),/does not appear/);
+  assert.throws(()=>removeCodex('[mcp_servers.zaza_lens.env]\nX = "secret"\n'),/Orphan/);
+
+  const claude='{"theme":"dark","mcpServers":{"other":{"command":"echo"}}}';
+  const withClaude=prepareClaude(claude,local).content;
+  const removedClaude=removeClaude(withClaude);
+  const data=JSON.parse(removedClaude.content);
+  assert.equal(data.theme,'dark');
+  assert.equal(data.mcpServers.other.command,'echo');
+  assert.equal(data.mcpServers['zaza-lens'],undefined);
+  assert.equal(removeClaude(removedClaude.content).changed,false);
+  assert.throws(()=>removeClaude('{"mcpServers":{"zaza-lens":{"command":"evil","args":[]}}}'),/does not appear/);
+});
+
+test('local setup and uninstall work without npm or network and back up client configs',async()=>{
+  const root=await mkdtemp(path.join(os.tmpdir(),'zazalens-local-test-'));
+  try {
+    const dry=call(['setup','both','--source','local','--dry-run'],root);
+    assert.equal(dry.status,0,dry.stderr);
+    assert.match(dry.stdout,/Local MCP self-test: PASS/);
+    assert.equal((await readdir(root)).length,0);
+    const first=call(['setup','both','--source','local','--yes'],root);
+    assert.equal(first.status,0,first.stderr+'\n'+first.stdout);
+    const cd=path.join(root,'.codex','config.toml');
+    const cl=path.join(root,'.config','Claude','claude_desktop_config.json');
+    let codex=await readFile(cd,'utf8');
+    let claude=JSON.parse(await readFile(cl,'utf8'));
+    assert.match(codex,/mcp[\\/]stdio\.mjs/);
+    assert.match(codex,/command = /);
+    assert.equal(claude.mcpServers['zaza-lens'].command,process.execPath);
+    assert.equal(claude.mcpServers['zaza-lens'].args[0],LOCAL_ENTRY);
+    assert.equal(claude.mcpServers['zaza-lens'].env,undefined);
+    const removedDry=call(['uninstall','both','--dry-run'],root);
+    assert.equal(removedDry.status,0,removedDry.stderr);
+    assert.match(removedDry.stdout,/Dry run only/);
+    assert.match(await readFile(cd,'utf8'),/mcp_servers.zaza_lens/);
+    const removed=call(['uninstall','both','--yes'],root);
+    assert.equal(removed.status,0,removed.stderr+'\n'+removed.stdout);
+    codex=await readFile(cd,'utf8');
+    claude=JSON.parse(await readFile(cl,'utf8'));
+    assert.doesNotMatch(codex,/mcp_servers.zaza_lens/);
+    assert.equal(claude.mcpServers['zaza-lens'],undefined);
+    assert.ok((await readdir(path.dirname(cd))).some(f=>f.includes('backup')));
+    assert.ok((await readdir(path.dirname(cl))).some(f=>f.includes('backup')));
+  }finally{await rm(root,{recursive:true,force:true});}
 });

@@ -1,7 +1,7 @@
 {
   "name": "zazalens-mcp",
-  "version": "1.3.0",
-  "description": "Local-first image and text metadata inspector MCP for Codex and Claude. No API key required.",
+  "version": "1.4.0",
+  "description": "Local-first Zaza Lens MCP with npm 12-safe local install, Codex/Claude setup and uninstall.",
   "type": "module",
   "engines": {
     "node": ">=22"
