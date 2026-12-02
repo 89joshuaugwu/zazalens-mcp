@@ -60,3 +60,13 @@ Official references (checked 2026-12-02):
 Image inspection includes a `provenance` object. Its `marker` distinguishes a recognized C2PA manifest-store UUID, a generic container, and no supported marker found. `signature`, `signer`, `asset_binding`, and `watermarks` each report `not_checked`. This summary considers all inspected fields, including fields beyond the first 150 returned findings.
 
 Readable PNG fields explicitly named Generator or Generator Name can contain any provider or model name. Their `declaration` records the literal value as `self_reported`. Software and CreatorTool fields identify the named application, which could be an ordinary editor. Unknown tool names in these fields remain visible. Compressed values that could not be decoded yield no declaration. Evidence previews are bounded, and the parser covers selected embedded metadata only.
+
+### Experimental standalone verifier adapter
+
+To try the adapter with your own trusted installation of the official `c2patool` binary, set `ZAZA_C2PATOOL` to its absolute executable path and run `node mcp/verify-local.mjs /absolute/path/to/image.jpg`. This command is local-only and opt-in. The MCP server does not advertise it. There is no bundled executable or trust-list download.
+
+The adapter copies at most 8 MiB to a private temporary directory, invokes the verifier without a shell, requests embedded-manifest verification and disables remote manifest retrieval and live OCSP fetching. It discards the copy afterward. These settings restrict verifier features; they are not an operating-system network sandbox. Sidecar manifests and custom trust-list files beside the source image are outside this mode. The subprocess has a 12-second time limit and 2 MiB output limit. A missing utility yields `unavailable`. A failed command, unsupported report schema or unreadable result yields `indeterminate`. Only explicit `Trusted` output is reported as trusted by the local verifier. An explicit `Invalid` state remains invalid.
+
+The adapter's configuration and result handling have synthetic tests. End-to-end validation with an official binary and independently signed fixture is pending. The default inspector continues to report signatures as unchecked.
+
+Official command and report references: https://github.com/contentauth/c2patool/blob/main/docs/usage.md and https://opensource.contentauthenticity.org/docs/manifest/reading/manifest-validation/

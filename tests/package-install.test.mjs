@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, rm, copyFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, copyFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +30,11 @@ test('the packed CLI installs with an empty cache and starts through its npm shi
     if (process.platform === 'win32') {
       const version = manifest.version;
       assert.match(version, /^\d+\.\d+\.\d+$/);
+      const bare = path.join(temp, 'source without launcher');
+      await mkdir(bare);
+      await writeFile(path.join(bare, 'package.json'), JSON.stringify(manifest));
+      assert.throws(() => run('npx -y zazalens-mcp@' + version + ' doctor', bare),
+        error => /not recognized/i.test(String(error.stderr)));
       assert.match(run('npx -y zazalens-mcp@' + version + ' doctor', repo), /self-test: PASS/);
     }
   } finally {

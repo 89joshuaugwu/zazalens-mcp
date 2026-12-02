@@ -4,7 +4,7 @@ import {stat} from 'node:fs/promises';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createInterface} from 'node:readline/promises';
-import {prepareSetup,prepareUninstall,saveConfig} from './config.mjs';
+import {prepareSetup,prepareUninstall,saveConfig,NPM_SPEC} from './config.mjs';
 
 const SUPPORTED_CLIENTS=['codex','claude','gemini','cursor','copilot','windsurf'];
 function expandTarget(target){
@@ -46,11 +46,11 @@ First install from GitHub (Node.js 22+):
   cd zazalens-mcp
   node bin/cli.mjs setup both --source local
 
-Published v1.5.0 setup commands (run outside the source checkout):
-  npx -y zazalens-mcp@1.5.0 setup gemini
-  npx -y zazalens-mcp@1.5.0 setup cursor
-  npx -y zazalens-mcp@1.5.0 setup copilot
-  npx -y zazalens-mcp@1.5.0 setup windsurf
+Published package setup commands (run outside the source checkout):
+  npx -y ${NPM_SPEC} setup gemini
+  npx -y ${NPM_SPEC} setup cursor
+  npx -y ${NPM_SPEC} setup copilot
+  npx -y ${NPM_SPEC} setup windsurf
 
 Local file access is OFF unless --allow-images is supplied.
 `);

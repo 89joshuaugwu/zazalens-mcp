@@ -1,3 +1,4 @@
+import manifest from '../package.json' with { type: 'json' };
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
@@ -8,7 +9,7 @@ import {extraConfigPaths,prepareExtraClient,removeExtraClient,EXTRA_CLIENTS} fro
 export const SERVER = 'zaza_lens';
 export const CLAUDE_SERVER = 'zaza-lens';
 export const GITHUB_SPEC = 'github:89joshuaugwu/zazalens-mcp';
-export const NPM_SPEC = 'zazalens-mcp@1.5.0';
+export const NPM_SPEC = manifest.name + '@' + manifest.version;
 export const LOCAL_ENTRY = fileURLToPath(new URL('../mcp/stdio.mjs', import.meta.url));
 
 function isObject(value) {
