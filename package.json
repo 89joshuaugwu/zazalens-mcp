@@ -50,5 +50,16 @@
   "homepage": "https://zazalens.vercel.app/connect",
   "bugs": {
     "url": "https://github.com/89joshuaugwu/zazalens-mcp/issues"
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1",
+    "@xmldom/xmldom": "0.9.12"
+  },
+  "bundledDependencies": [
+    "pdf-lib",
+    "@xmldom/xmldom"
+  ],
+  "optionalDependencies": {
+    "pdfjs-dist": "5.6.205"
   }
 }

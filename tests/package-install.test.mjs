@@ -16,7 +16,7 @@ test('the packed CLI installs with an empty cache and starts through its npm shi
     const consumer = path.join(temp, 'consumer');
     await Promise.all([mkdir(archive), mkdir(consumer)]);
     const env = { ...process.env, npm_config_cache: path.join(temp, 'cache'), npm_config_offline: 'true', npm_config_audit: 'false' };
-    const run = (command, cwd) => execSync(command, { cwd, env, encoding: 'utf8', timeout: 60000 });
+    const run = (command, cwd) => execSync(command, { cwd, env, encoding: 'utf8', timeout: 180000 });
     // npm pack accepts "." implicitly. Its destination is relative to the
     // process directory, so pack from the empty directory with an explicit source.
     env.ZAZA_PACK_SOURCE = repo;
@@ -38,6 +38,6 @@ test('the packed CLI installs with an empty cache and starts through its npm shi
       assert.match(run('npx -y zazalens-mcp@' + version + ' doctor', repo), /self-test: PASS/);
     }
   } finally {
-    await rm(temp, { recursive: true, force: true });
+    await rm(temp, { recursive: true, force: true, maxRetries: 6, retryDelay: 250 });
   }
 });

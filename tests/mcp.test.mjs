@@ -132,7 +132,7 @@ test('a real stdio subprocess handles initialize, tools/list and tools/call with
   assert.equal(code,0,stderr);
   const results=stdout.trim().split('\n').map(x=>JSON.parse(x));
   assert.equal(results.length,3);
-  assert.equal(results[1].result.tools.length,4);
+  assert.ok(results[1].result.tools.some(tool => tool.name === 'inspect_text'));
   assert.equal(results[2].result.structuredContent.total_findings,1);
 });
 

@@ -1,14 +1,20 @@
 #!/usr/bin/env node
 // Dependency-free STDIO entrypoint for Claude Desktop, Codex CLI and compatible MCP clients.
 // stdout is reserved solely for JSON-RPC. All diagnostics go to stderr.
+import { createRequire } from 'node:module';
 import { once } from 'node:events';
 import readline from 'node:readline';
 import { dispatchRpc } from './jsonrpc.mjs';
 import { definitions } from './registry.mjs';
 import { makeLocalFileDefinitions } from './local-files.mjs';
 
+// A bare source checkout retains its original no-install tools. npm bundles PDF support.
+let hasPdf = true;
+try { createRequire(import.meta.url).resolve('@xmldom/xmldom'); }
+catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; hasPdf = false; }
+const documentTools = hasPdf ? (await import('./documents.mjs')).documentTools : [];
 let tools;
-try { tools=[...definitions,...makeLocalFileDefinitions()]; }
+try { tools=[...definitions,...documentTools,...makeLocalFileDefinitions()]; }
 catch(error) { console.error('Zaza Lens MCP could not start:',error.message); process.exit(1); }
 const rl=readline.createInterface({input:process.stdin,crlfDelay:Infinity});
 async function send(response) {

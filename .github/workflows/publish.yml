@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - run: npm install --ignore-scripts
       - run: node --test tests/*.test.mjs
       - run: node bin/cli.mjs doctor
   publish:
@@ -32,4 +33,5 @@ jobs:
           node-version: 24
       - name: Verify release tag matches package
         run: node -e "if ('v'+require('./package.json').version !== process.env.GITHUB_REF_NAME) process.exit(1)"
+      - run: npm install --ignore-scripts
       - run: npm publish --access public --provenance

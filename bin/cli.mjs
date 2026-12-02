@@ -20,12 +20,13 @@ function help() {
 Commands:
   zazalens-mcp serve                  Start the local MCP server over stdio
   zazalens-mcp doctor                 Verify the local package
-  zazalens-mcp setup codex            Connect to Codex CLI / VS Code extension
+  zazalens-mcp setup codex            Connect to Codex CLI or IDE extension
   zazalens-mcp setup claude           Connect to Claude Desktop
+  Claude Code (IDE or terminal): see the Claude Code instructions in README.md
   zazalens-mcp setup both             Connect to Codex and Claude Desktop (unchanged)
   zazalens-mcp setup gemini           Connect to Gemini CLI
   zazalens-mcp setup cursor           Connect to Cursor (global)
-  zazalens-mcp setup copilot          Connect to native GitHub Copilot / VS Code MCP
+  zazalens-mcp setup copilot          Connect to GitHub Copilot CLI
   zazalens-mcp setup windsurf         Connect to Windsurf Cascade
   zazalens-mcp setup all              Configure all six supported apps
   zazalens-mcp uninstall both         Remove Zaza Lens from Codex and Claude

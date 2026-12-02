@@ -13,7 +13,7 @@ Plan for a local installation:
 5. Keep `ZAZA_MCP_ALLOWED_DIRS` unset unless the user authorizes a specific folder. Do not overwrite existing data, do not configure a public remote service, and do not expose secrets.
 6. Ask the user to restart their client if necessary and verify `inspect_text` works. Say if the actual client connection could not be verified.
 
-Features: `inspect_text`, `clean_text`, `inspect_image`, `clean_image`; optional allowlisted local `inspect_image_file`, `clean_image_file`. Browser-only PDF/DOCX/TXT tools are not present in this MCP release. The tools find markers and editable metadata, NOT universal AI authorship evidence, signature verification, invisible watermark detection or a means to evade platform disclosure requirements.
+Features: `inspect_text`, `clean_text`, `inspect_image`, `clean_image`; optional allowlisted local `inspect_image_file`, `clean_image_file`. Local stdio also supports PDF, DOCX and TXT file inspection and selective cleanup after dependencies are installed. The tools find markers and editable metadata, NOT universal AI authorship evidence, signature verification, invisible watermark detection or a means to evade platform disclosure requirements.
 
 
 ## One-command setup
