@@ -4,6 +4,7 @@ import { readFile, mkdtemp, writeFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { crc32 } from 'node:zlib';
 import { dispatchRpc, MODERN_VERSION } from '../mcp/jsonrpc.mjs';
 import { inspectTextOperation, cleanTextOperation, inspectImageBytes, cleanImageBytes } from '../mcp/operations.mjs';
@@ -113,7 +114,7 @@ test('local file tools require explicit directories and do not overwrite existin
     assert.deepEqual(saved,seed);
     assert.equal((await stat(image)).size,interesting.length);
     await assert.rejects(()=>tools[1].run({path:image,finding_ids:[selected.id]}),{code:'EEXIST'});
-    await assert.rejects(()=>tools[0].run({path:new URL('../public/inspector/sample-field.png',import.meta.url).pathname}),/outside the configured/i);
+    await assert.rejects(()=>tools[0].run({path:fileURLToPath(new URL('../public/inspector/sample-field.png',import.meta.url))}),/outside the configured/i);
   } finally {await rm(root,{recursive:true,force:true});}
 });
 
