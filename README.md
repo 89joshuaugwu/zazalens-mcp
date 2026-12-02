@@ -6,7 +6,56 @@ This repository is intended for `https://github.com/89joshuaugwu/zazalens-mcp`.
 
 Zaza Lens reads hidden Unicode characters in text and supported metadata in PNG, JPEG and WebP images. A tool name or metadata value is a clue, **not proof that content came from AI**. The server cannot reliably identify AI-written text, detect invisible image watermarks or verify Content Credentials signatures. It does not claim to erase AI fingerprints.
 
-## Install it on Windows (easy option)
+## One-command setup from GitHub (recommended for a new installation)
+
+Install **Node.js 22 or newer** (includes npm and `npx`). Review the public source code before running a remote installer. On Windows, use PowerShell or VS Code's integrated terminal. Then run **one** of these commands:
+
+**Codex CLI or Codex in VS Code**
+
+```powershell
+npx -y github:89joshuaugwu/zazalens-mcp setup codex --source github
+```
+
+**Claude Desktop**
+
+```powershell
+npx -y github:89joshuaugwu/zazalens-mcp setup claude --source github
+```
+
+**Both applications**
+
+```powershell
+npx -y github:89joshuaugwu/zazalens-mcp setup both --source github
+```
+
+The installer checks the local MCP server, displays the exact configuration files and launcher command, and **asks you before writing**. It preserves other MCP servers and backs up existing config files. Local image-folder access remains OFF. Restart Claude Desktop or Codex after setup.
+
+If Zaza Lens is **already configured from the old ZIP**, inspect your old entry first, then add `--replace` to upgrade it. It refuses to replace entries that do not appear to belong to Zaza Lens. To preview without writing, add `--dry-run`.
+
+GitHub-based `npx` execution downloads executable code and may require Git and network access. It is convenient but should only be used with source you trust. For an auditable version, pin a published tag with `--ref vX.Y.Z` after that tag actually exists. The installer uses the repository's current default branch until pinned. It makes no changes to your global npm setup.
+
+### The shorter npm command (after npm publication)
+
+When the package owner has published a verified `zazalens-mcp` package to the npm registry, users can instead run:
+
+```powershell
+npx -y zazalens-mcp setup codex
+npx -y zazalens-mcp setup claude
+```
+
+**These npm-registry commands are not confirmed available yet.** Do not treat this README as evidence the npm release has happened. Publishing requires an npm account with ownership of the package name and an explicit license decision. GitHub hosts the open source; GitHub alone does not publish packages to npm.
+
+### Check the installation
+
+After restarting your AI assistant, ask it to use Zaza Lens to inspect text containing a zero-width character. Or run the no-write health check:
+
+```powershell
+npx -y github:89joshuaugwu/zazalens-mcp doctor
+```
+
+The existing manual Windows ZIP installers remain supported below.
+
+## Install it on Windows (manual fallback)
 
 1. Download this repository using **Code > Download ZIP** on GitHub (or use the attached Zaza-Lens-GitHub-MCP.zip release asset).
 2. Extract it to a **permanent folder**, for example `C:\Tools\zazalens-mcp`. Do not move the folder after connecting it.

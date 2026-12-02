@@ -7,3 +7,9 @@
 - Content Credentials are flagged but signatures are NOT verified. Invisible provider watermarks are not detected or removed.
 - Remote MCP in the separate website bundle is disabled until configured. Do not operate it publicly without per-user authentication, rate limits, quotas, abuse monitoring and appropriate cost controls.
 - Please report suspected vulnerabilities to the repository owner privately; do not include personal files or tokens in public issue reports.
+
+## One-command installation
+
+The `npx ...` setup flow downloads and runs JavaScript from npm or GitHub. Read the public code and check its owner before running. Prefer a pinned release tag when available. The installer presents the exact config path before making changes and requires interactive confirmation (or an explicit `--yes`). Existing files receive timestamped backups. `--replace` is opt-in and refuses entries unrelated to Zaza Lens. `--allow-images` is the only setup option that enables local path-based file access; the default remains disabled.
+
+There is no automatic npm publication in this repository. Owners should enable npm 2FA or trusted publishing and review the package tarball before any release.

@@ -14,3 +14,8 @@ Plan for a local installation:
 6. Ask the user to restart their client if necessary and verify `inspect_text` works. Say if the actual client connection could not be verified.
 
 Features: `inspect_text`, `clean_text`, `inspect_image`, `clean_image`; optional allowlisted local `inspect_image_file`, `clean_image_file`. Browser-only PDF/DOCX/TXT tools are not present in this MCP release. The tools find markers and editable metadata, NOT universal AI authorship evidence, signature verification, invisible watermark detection or a means to evade platform disclosure requirements.
+
+
+## One-command setup
+
+Use `npx -y github:89joshuaugwu/zazalens-mcp setup codex --source github` (or `claude`) only with the user's approval. The installer shows the config path and asks before writing. Do not use the shorter npm name until the npm package is independently verified as published. For existing installations, inspect first and use `--replace` only with explicit permission. No local folders are accessible without `--allow-images`.

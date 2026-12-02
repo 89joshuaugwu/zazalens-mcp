@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 - 2026-12-02
+
+- Add `npx`-compatible `zazalens-mcp` CLI with `serve`, `doctor`, and `setup codex|claude|both` commands.
+- Support GitHub-first installs before npm registry publication, with optional pinning to a git ref.
+- Preserve unrelated Codex/Claude config, refuse unsafe overwrites, and save backups before changes.
+- Add explicit `--replace` for upgrading older Zaza Lens entries and `--allow-images` opt-in local file access.
+- Add CLI/stdio integration tests and verify package contents via CI.
+
 ## 1.2.0 — 2026-12-02
 
 - Prepared source layout and Windows setup helpers for GitHub distribution.

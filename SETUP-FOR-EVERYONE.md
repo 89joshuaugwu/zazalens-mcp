@@ -1,3 +1,17 @@
+# Quick start: one-command installation
+
+The fastest GitHub-first option is now:
+
+```powershell
+npx -y github:89joshuaugwu/zazalens-mcp setup codex --source github
+```
+
+For Claude Desktop, change `codex` to `claude`. The package asks before editing your settings and stores backups. If the older Zaza Lens MCP is already connected, review it before rerunning with `--replace`. On the public website visit https://zazalens.vercel.app/connect for a copyable command.
+
+These commands run executable code from GitHub: review the repository first. Node.js 22+ is required. No paid model API is needed.
+
+---
+
 # Zaza Lens MCP — simple setup and publishing guide
 
 **Which ZIP is which?**
@@ -29,7 +43,7 @@ For command-line users with an already-cloned empty repository, copy these sourc
 
 ### Optional: add a downloadable GitHub release
 
-After publishing your code, open **Releases > Draft a new release**. Create tag `v1.2.0`, title it `Zaza Lens MCP v1.2.0`, attach `Zaza-Lens-GitHub-MCP.zip`, and publish. Users can now download the package from the repository's Releases page. The source is also already downloadable from **Code > Download ZIP**, so this is optional.
+After publishing your code, open **Releases > Draft a new release**. Once version 1.3.0 is merged and tested, create tag `v1.3.0`, title it `Zaza Lens MCP v1.3.0`, attach `Zaza-Lens-GitHub-MCP.zip`, and publish. Users can now download the package from the repository's Releases page. The source is also already downloadable from **Code > Download ZIP**, so this is optional.
 
 ## PART B. Install it on your Windows PC
 
