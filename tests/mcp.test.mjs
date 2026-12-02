@@ -95,7 +95,7 @@ test('HTTP default is disabled, optional token protects access, and modern reque
   assert.equal(otherOrigin.status,403);
   const large='x'.repeat(3*1024*1024+100);
   const oversized=await handleMcpHttp(httpRequest(request(4,'tools/call',{name:'inspect_text',arguments:{text:large}})),{ZAZA_MCP_PUBLIC:'1'});
-  assert.equal(oversized.status,400);
+  assert.equal(oversized.status,413);
   const hidden=await handleMcpHttp(httpRequest(msg,{...headers,'mcp-protocol-version':'2025-11-25'}),{ZAZA_MCP_TOKEN:'secret'});
   assert.equal(hidden.status,400);
 });
@@ -134,4 +134,18 @@ test('a real stdio subprocess handles initialize, tools/list and tools/call with
   assert.equal(results.length,3);
   assert.equal(results[1].result.tools.length,4);
   assert.equal(results[2].result.structuredContent.total_findings,1);
+});
+
+test('image report separates a generic provenance container from signature checks',async()=>{
+  const plain=await inspectImageBytes(seed);
+  assert.equal(plain.provenance.marker,'no_supported_marker_found');
+  const generic=await inspectImageBytes(addMetadata('caBX',Buffer.from('unidentified container')));
+  assert.deepEqual(generic.provenance,{marker:'container_only',signature:'not_checked',signer:'not_checked',asset_binding:'not_checked',watermarks:'not_checked'});
+});
+
+test('HTTP parsing errors do not echo submitted data',async()=>{
+  const req=new Request('https://zaza.example/mcp',{method:'POST',headers:{'content-type':'application/json'},body:'not-json-private-text'});
+  const response=await handleMcpHttp(req,{ZAZA_MCP_PUBLIC:'1'});
+  assert.equal(response.status,400);
+  assert.doesNotMatch(await response.text(),/private-text/);
 });

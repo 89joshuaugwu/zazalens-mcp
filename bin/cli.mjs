@@ -46,7 +46,7 @@ First install from GitHub (Node.js 22+):
   cd zazalens-mcp
   node bin/cli.mjs setup both --source local
 
-Published v1.4.0 supports Codex and Claude. After publishing v1.5.0:
+Published v1.5.0 setup commands (run outside the source checkout):
   npx -y zazalens-mcp@1.5.0 setup gemini
   npx -y zazalens-mcp@1.5.0 setup cursor
   npx -y zazalens-mcp@1.5.0 setup copilot

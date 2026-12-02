@@ -8,12 +8,12 @@ Zaza Lens reads hidden Unicode characters in text and supported metadata in PNG,
 
 ## Install from npm (recommended)
 
-Zaza Lens MCP **v1.4.0 is available on npm** at https://www.npmjs.com/package/zazalens-mcp. Install Node.js 22 or newer, then run **one** command for your assistant:
+Zaza Lens MCP **v1.5.0 is available on npm** at https://www.npmjs.com/package/zazalens-mcp. Install Node.js 22 or newer, then run **one** command for your assistant:
 
 ```powershell
-npx -y zazalens-mcp@1.4.0 setup codex
-npx -y zazalens-mcp@1.4.0 setup claude
-npx -y zazalens-mcp@1.4.0 setup both
+npx -y zazalens-mcp@1.5.0 setup codex
+npx -y zazalens-mcp@1.5.0 setup claude
+npx -y zazalens-mcp@1.5.0 setup both
 ```
 
 The version is pinned to avoid silently switching to future code. The installer previews its changes, asks for consent, and backs up existing configurations. Local image-folder access is **OFF by default**. If Zaza Lens is already connected from an older Git clone or ZIP, review the existing MCP entry and append `--replace` only when you want to change it.
@@ -21,23 +21,21 @@ The version is pinned to avoid silently switching to future code. The installer 
 Verify the downloaded package without changing your assistant settings:
 
 ```powershell
-npx -y zazalens-mcp@1.4.0 doctor
-npx -y zazalens-mcp@1.4.0 setup both --dry-run
+npx -y zazalens-mcp@1.5.0 doctor
+npx -y zazalens-mcp@1.5.0 setup both --dry-run
 ```
 
 To uninstall Zaza Lens entries (other MCP servers remain):
 
 ```powershell
-npx -y zazalens-mcp@1.4.0 uninstall both
+npx -y zazalens-mcp@1.5.0 uninstall both
 ```
 
-## More AI assistants (v1.5.0 development preview)
+## More AI assistants (v1.5.0)
 
 This branch adds installers for **Gemini CLI**, **Cursor (global)**, **GitHub Copilot / VS Code's native Copilot harness**, and **Windsurf**, in addition to Codex and Claude Desktop. These are MCP **clients**; the AI model behind a client may differ.
 
-The official npm release remains **v1.4.0** until v1.5.0 is independently tested and published. Do not use the following `npx@1.5.0` commands yet. To test this source branch, use `node bin/cli.mjs setup <client> --source local --dry-run` and review its config changes.
-
-Once v1.5.0 is published, these commands will become available:
+When testing from inside the source checkout, use `node bin/cli.mjs doctor` and `node bin/cli.mjs setup <client> --source local --dry-run`. See [Windows doctor troubleshooting](WINDOWS-DOCTOR.md). From a consumer directory, use these published commands.
 
 ```powershell
 npx -y zazalens-mcp@1.5.0 setup gemini
@@ -48,9 +46,9 @@ npx -y zazalens-mcp@1.5.0 setup windsurf
 
 The `both` option remains **Codex + Claude Desktop** for backward compatibility. The new `all` option configures all six clients; it may create settings even for apps you have not installed, so use it only when you intend to do so. Use `uninstall <client>` to remove only the Zaza Lens entry and keep other servers.
 
-Settings are stored in the app's **user-level** configuration: `~/.gemini/settings.json`, `~/.cursor/mcp.json`, `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`), and `~/.codeium/windsurf/mcp_config.json`. Copilot now prefers its **native** configuration instead of the deprecated `.vscode/mcp.json` format.
+Settings use each client’s **user-level** configuration: `~/.gemini/settings.json` (or `$GEMINI_CLI_HOME/.gemini/settings.json`), `~/.cursor/mcp.json`, `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`), and `~/.codeium/windsurf/mcp_config.json`. The reviewed installer adds a tool filter for the Copilot CLI configuration format. Check the target harness and its settings path before setup. For a remote workspace, run setup on the machine where the harness runs. The Windsurf target configures legacy Cascade. If your editor has migrated to Devin Desktop, open Customize → MCPs to configure its separate user profile.
 
-Official client references: [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/), [Cursor](https://cursor.com/docs/mcp), [GitHub Copilot MCP](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Official client references: [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/), [Cursor](https://cursor.com/docs/mcp), [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers), [VS Code Copilot](https://code.visualstudio.com/docs/agents/reference/mcp-configuration), [Devin Desktop](https://docs.devin.ai/desktop/devin-local/customizations).
 
 ## Alternative: permanent local Git clone
 

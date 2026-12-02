@@ -54,3 +54,9 @@ Official references (checked 2026-12-02):
 - https://developers.openai.com/api/docs/guides/content-provenance
 - https://docs.midjourney.com/hc/en-us/articles/48207461163661-Content-Authenticity
 - https://opensource.contentauthenticity.org/docs/c2pa-js/
+
+### Reading structured MCP evidence
+
+Image inspection includes a `provenance` object. Its `marker` distinguishes a recognized C2PA manifest-store UUID, a generic container, and no supported marker found. `signature`, `signer`, `asset_binding`, and `watermarks` each report `not_checked`. This summary considers all inspected fields, including fields beyond the first 150 returned findings.
+
+Readable PNG fields explicitly named Generator or Generator Name can contain any provider or model name. Their `declaration` records the literal value as `self_reported`. Software and CreatorTool fields identify the named application, which could be an ordinary editor. Unknown tool names in these fields remain visible. Compressed values that could not be decoded yield no declaration. Evidence previews are bounded, and the parser covers selected embedded metadata only.

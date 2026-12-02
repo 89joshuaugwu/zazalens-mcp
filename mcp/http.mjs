@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { dispatchRpc, MODERN_VERSION } from './jsonrpc.mjs';
 
 const MAX_HTTP_BODY=3*1024*1024;
+class PayloadTooLarge extends Error {}
 const bodyError=(code,message,status=400)=>new Response(JSON.stringify({jsonrpc:'2.0',id:null,error:{code,message}}),{
   status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}
 });
@@ -14,7 +15,7 @@ function output(response,status=200) {
 }
 async function readLimited(request) {
   const length=Number(request.headers.get('content-length')||0);
-  if(length>MAX_HTTP_BODY) throw new Error('Payload exceeds 3 MiB.');
+  if(length>MAX_HTTP_BODY) throw new PayloadTooLarge('Payload exceeds 3 MiB.');
   const reader=request.body?.getReader();
   if(!reader) throw new Error('A JSON request body is required.');
   const parts=[]; let size=0;
@@ -23,7 +24,10 @@ async function readLimited(request) {
       const {value,done}=await reader.read();
       if(done)break;
       size+=value.length;
-      if(size>MAX_HTTP_BODY)throw new Error('Payload exceeds 3 MiB.');
+      if(size>MAX_HTTP_BODY) {
+        void reader.cancel().catch(()=>{});
+        throw new PayloadTooLarge('Payload exceeds 3 MiB.');
+      }
       parts.push(value);
     }
   } finally { reader.releaseLock(); }
@@ -60,7 +64,11 @@ export async function handleMcpHttp(request,env=process.env) {
   }
   let message;
   try {message=JSON.parse(await readLimited(request));}
-  catch(error){return bodyError(-32700,error?.message??'Invalid JSON request.');}
+  catch(error){
+    if(error instanceof PayloadTooLarge) return bodyError(-32600,'Payload exceeds 3 MiB.',413);
+    // Runtime parse errors may quote the user's request, including private data.
+    return bodyError(-32700,'Invalid UTF-8 or JSON request body.');
+  }
   if (!message || typeof message!=='object' || Array.isArray(message)) return bodyError(-32600,'Expected one JSON-RPC object.');
   const claimed=message?.params?._meta?.['io.modelcontextprotocol/protocolVersion'];
   if (claimed) {

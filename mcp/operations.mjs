@@ -81,7 +81,13 @@ export function cleanTextOperation(args) {
 export async function inspectImageBytes(bytes) {
   const image = new Uint8Array(bytes);
   const report = await inspectImageDetailed(image);
-  return summarizedReport(report, {mime_type:imageMime(report.format), bytes:image.byteLength, changes_made:false});
+  const markers = report.findings.filter(f => f.credential);
+  const marker = markers.some(f => f.credential.marker === 'c2pa_manifest_store_uuid')
+    ? 'c2pa_manifest_store_uuid' : markers.length ? 'container_only' : 'no_supported_marker_found';
+  return summarizedReport(report, {
+    mime_type:imageMime(report.format), bytes:image.byteLength, changes_made:false,
+    provenance:{marker,signature:'not_checked',signer:'not_checked',asset_binding:'not_checked',watermarks:'not_checked'}
+  });
 }
 export async function cleanImageBytes(bytes, ids) {
   const selection = readIds(ids);
