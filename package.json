@@ -1,17 +1,45 @@
 {
   "name": "zazalens-mcp",
-  "version": "1.2.0",
-  "private": true,
-  "description": "Free, dependency-free local MCP tools for inspecting text formatting and image metadata.",
+  "version": "1.3.0",
+  "description": "Local-first image and text metadata inspector MCP for Codex and Claude. No API key required.",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node mcp/stdio.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node setup/check.mjs"
+    "check": "node setup/check.mjs",
+    "cli": "node bin/cli.mjs",
+    "prepublishOnly": "node setup/check.mjs && node --test tests/*.test.mjs"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/89joshuaugwu/zazalens-mcp.git"
-  }
+  },
+  "bin": {
+    "zazalens-mcp": "bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "mcp/",
+    "public/inspector/image-engine.js",
+    "public/inspector/text-engine.js",
+    "public/inspector/sample-field.png",
+    "setup/check.mjs",
+    "README.md",
+    "SECURITY.md",
+    "PROVIDER_COVERAGE.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "mcp",
+    "content-provenance",
+    "unicode",
+    "image-metadata",
+    "codex",
+    "claude"
+  ]
 }

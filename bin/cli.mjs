@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+// The setup command modifies only Zaza Lens entries in explicitly named client configs.
+import {stat} from 'node:fs/promises';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {createInterface} from 'node:readline/promises';
+import {prepareSetup,saveConfig} from './config.mjs';
+
+function help() {
+  console.log(`Zaza Lens MCP: inspect evidence, preserve originals.
+
+Commands:
+  zazalens-mcp serve                  Start the local MCP server over stdio
+  zazalens-mcp doctor                 Verify the local package
+  zazalens-mcp setup codex            Connect to Codex CLI / VS Code extension
+  zazalens-mcp setup claude           Connect to Claude Desktop
+  zazalens-mcp setup both             Connect to both apps
+
+Setup options:
+  --source github                     Use the public GitHub repo before npm release
+  --source npm                        Use the published npm package (default)
+  --ref <git-tag-or-commit>           Pin a GitHub release (github source only)
+  --allow-images <existing-folder>    Opt into local image-file tools for one folder
+  --dry-run                           Preview planned changes without modifying files
+  --replace                           Upgrade a reviewed, existing Zaza Lens entry
+  --yes                               Accept the configuration change without prompting
+
+First install from GitHub (Node.js 22+):
+  npx -y github:89joshuaugwu/zazalens-mcp setup codex --source github
+  npx -y github:89joshuaugwu/zazalens-mcp setup claude --source github
+
+After publishing the npm package:
+  npx -y zazalens-mcp setup codex
+  npx -y zazalens-mcp setup claude
+
+Local file access is OFF unless --allow-images is supplied.
+`);
+}
+
+function parseOptions(args) {
+  const options={source:'npm',ref:'',allowedDir:'',dryRun:false,yes:false,replace:false};
+  for(let i=0;i<args.length;i++){
+    const arg=args[i];
+    if(arg==='--source') options.source=args[++i];
+    else if(arg==='--ref') options.ref=args[++i];
+    else if(arg==='--allow-images') options.allowedDir=args[++i];
+    else if(arg==='--dry-run') options.dryRun=true;
+    else if(arg==='--yes') options.yes=true;
+    else if(arg==='--replace') options.replace=true;
+    else throw new Error('Unknown setup option: '+arg);
+  }
+  if(!['npm','github'].includes(options.source)) throw new Error('--source must be npm or github.');
+  if(options.ref && options.source!=='github') throw new Error('--ref requires --source github.');
+  if(options.allowedDir===undefined || options.source===undefined || options.ref===undefined) throw new Error('Missing option value.');
+  return options;
+}
+
+function selfTest(){
+  if(Number(process.versions.node.split('.')[0])<22) throw new Error('Node.js 22 or newer is required.');
+  const check=path.resolve(import.meta.dirname,'..','setup','check.mjs');
+  const result=spawnSync(process.execPath,[check],{encoding:'utf8',timeout:15000,env:{...process.env,ZAZA_MCP_ALLOWED_DIRS:''}});
+  if(result.status!==0) throw new Error('Local MCP self-test failed:\n'+(result.stderr || result.stdout || result.error?.message || 'unknown error'));
+  console.log('Local MCP self-test: PASS');
+}
+
+async function askConsent(){
+  if(!process.stdin.isTTY) throw new Error('Interactive confirmation needs a terminal. Re-run with --yes only if you reviewed the planned changes.');
+  const rl=createInterface({input:process.stdin,output:process.stdout});
+  try {return (await rl.question('Type yes to update the listed config files: ')).trim().toLowerCase()==='yes';}
+  finally {rl.close();}
+}
+
+async function install(target,args){
+  if(!['codex','claude','both'].includes(target)) throw new Error('Choose setup codex, setup claude or setup both.');
+  const options=parseOptions(args);
+  selfTest();
+  if(options.allowedDir){
+    const absolute=path.resolve(options.allowedDir);
+    const info=await stat(absolute);
+    if(!info.isDirectory()) throw new Error('--allow-images must point to an existing folder.');
+    options.allowedDir=absolute;
+  }
+  const targets=target==='both'?['codex','claude']:[target];
+  const plans=[];
+  for(const client of targets) plans.push(await prepareSetup(client,options));
+  console.log('');
+  console.log('Zaza Lens MCP setup');
+  for(const plan of plans){
+    console.log('  '+plan.client+': '+plan.filePath+' ('+(plan.changed?'will update':'already configured')+')');
+    console.log('    command: '+plan.spec.command+' '+plan.spec.args.join(' '));
+  }
+  console.log('  local image folder: '+(options.allowedDir || 'OFF (default)'));
+  console.log('  HTTP server: not enabled');
+  if(options.dryRun) {console.log('Dry run only. No changes made.');return;}
+  if(plans.every(plan=>!plan.changed)) {console.log('Already configured. No changes made.');return;}
+  if(!options.yes && !await askConsent()) {console.log('Cancelled. No files changed.');return;}
+  for(const plan of plans){
+    if(!plan.changed)continue;
+    await saveConfig(plan.filePath,plan.previous,plan.content);
+    console.log('Configured '+plan.client+'.');
+  }
+  console.log('Done. Restart your assistant and check its connected MCP tools.');
+}
+
+async function main(){
+  const [command,...args]=process.argv.slice(2);
+  if(!command || command==='--help' || command==='help' || command==='-h'){help();return;}
+  if(command==='serve'){
+    if(args.length) throw new Error('serve takes no arguments.');
+    await import('../mcp/stdio.mjs');return;
+  }
+  if(command==='doctor'){
+    if(args.length) throw new Error('doctor takes no arguments.');
+    selfTest();return;
+  }
+  if(command==='setup'){
+    await install(args[0],args.slice(1));return;
+  }
+  throw new Error('Unknown command: '+command+'. Run zazalens-mcp --help.');
+}
+
+main().catch(error=>{console.error('Zaza Lens setup error: '+error.message);process.exitCode=1;});

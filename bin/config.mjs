@@ -1,0 +1,148 @@
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'node:fs/promises';
+import crypto from 'node:crypto';
+
+export const SERVER = 'zaza_lens';
+export const CLAUDE_SERVER = 'zaza-lens';
+export const GITHUB_SPEC = 'github:89joshuaugwu/zazalens-mcp';
+export const NPM_SPEC = 'zazalens-mcp';
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function packageSpec(source = 'npm', ref = '') {
+  if (!['npm', 'github'].includes(source)) throw new Error('Source must be npm or github.');
+  if (ref && source !== 'github') throw new Error('--ref is only supported with --source github.');
+  if (ref && !/^[a-zA-Z0-9._/-]{1,120}$/.test(ref)) throw new Error('Invalid GitHub reference.');
+  return source === 'npm' ? NPM_SPEC : GITHUB_SPEC + (ref ? '#' + ref : '');
+}
+
+export function launchSpec({source = 'npm', ref = '', platform = process.platform} = {}) {
+  return {command: platform === 'win32' ? 'npx.cmd' : 'npx', args: ['-y', packageSpec(source, ref), 'serve']};
+}
+
+export function configPaths({platform = process.platform, home = os.homedir(), env = process.env} = {}) {
+  const pm = platform === 'win32' ? path.win32 : path.posix;
+  if (!home || !pm.isAbsolute(home)) throw new Error('A valid home directory is required.');
+  const claude = platform === 'win32'
+    ? pm.join(env.APPDATA || pm.join(home, 'AppData', 'Roaming'), 'Claude', 'claude_desktop_config.json')
+    : platform === 'darwin'
+      ? pm.join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')
+      : pm.join(home, '.config', 'Claude', 'claude_desktop_config.json');
+  return {claude, codex: pm.join(home, '.codex', 'config.toml')};
+}
+
+export function tomlString(value) {return JSON.stringify(value);}
+
+export function codexBlock(spec, allowedDir = '') {
+  const entries = [
+    '# Zaza Lens MCP (installed by zazalens-mcp)',
+    `[mcp_servers.${SERVER}]`,
+    `command = ${tomlString(spec.command)}`,
+    `args = [${spec.args.map(tomlString).join(', ')}]`,
+  ];
+  if (allowedDir) {
+    entries.push('', `[mcp_servers.${SERVER}.env]`, `ZAZA_MCP_ALLOWED_DIRS = ${tomlString(allowedDir)}`);
+  }
+  return entries.join('\n') + '\n';
+}
+
+function isOurClaudeEntry(value) {
+  if (!isObject(value) || typeof value.command !== 'string' || !Array.isArray(value.args)) return false;
+  const joined=[value.command,...value.args].join(' ').replace(/\\/g,'/');
+  return /zazalens-mcp|zaza[-_]lens|\/mcp\/stdio\.mjs/i.test(joined);
+}
+
+export function prepareCodex(oldContent, spec, allowedDir = '', replace = false) {
+  if (typeof oldContent !== 'string') throw new Error('Expected Codex config text.');
+  const headers=[...oldContent.matchAll(/^[ \t]*\[([^\]\r\n]+)\][ \t]*(?:#.*)?$/gm)];
+  const sections=headers.map((match,index)=>({
+    name:match[1].replace(/[\s'"]/g,''),
+    start:match.index,
+    end:headers[index+1]?.index ?? oldContent.length
+  }));
+  const owned=sections.filter(item=>item.name === 'mcp_servers.zaza_lens' || item.name === 'mcp_servers.zaza_lens.env');
+  const existing=owned.some(item=>item.name === 'mcp_servers.zaza_lens');
+  if (existing) {
+    const block=codexBlock(spec,allowedDir);
+    if (oldContent.endsWith(block)) return {changed:false,content:oldContent,reason:'already configured'};
+    if (!replace) throw new Error('Codex already has zaza_lens. Re-run with --replace only after reviewing the old entry.');
+    const root=owned.find(item=>item.name === 'mcp_servers.zaza_lens');
+    const section=oldContent.slice(root.start,root.end);
+    const body=section.slice(section.indexOf('\n')+1);
+    if(!/zazalens-mcp|zaza[-_]lens|mcp[\\/]stdio\.mjs/i.test(body)) {
+      throw new Error('Existing Codex server does not appear to be Zaza Lens; refusing to replace it.');
+    }
+    const positions=new Set(owned.map(item=>item.start));
+    let cleaned='';let position=0;
+    for(const entry of sections){
+      if(!positions.has(entry.start)) continue;
+      cleaned+=oldContent.slice(position,entry.start);
+      position=entry.end;
+    }
+    cleaned+=oldContent.slice(position);
+    oldContent=cleaned.trimEnd() + '\n';
+  } else if(owned.length) {
+    throw new Error('A Zaza Lens env section exists without the main server entry; edit Codex settings manually.');
+  }
+  const separator = oldContent && !oldContent.endsWith('\n') ? '\n\n' : oldContent ? '\n' : '';
+  return {changed:true,content:oldContent + separator + codexBlock(spec,allowedDir)};
+}
+
+export function prepareClaude(oldContent, spec, allowedDir = '', replace = false) {
+  let data;
+  try {data = oldContent.trim() ? JSON.parse(oldContent) : {};}
+  catch {throw new Error('Claude configuration contains invalid JSON; it was not changed.');}
+  if (!isObject(data)) throw new Error('Claude configuration must be a JSON object.');
+  if (data.mcpServers !== undefined && !isObject(data.mcpServers)) throw new Error('Claude mcpServers must be a JSON object.');
+  const previous = data.mcpServers?.[CLAUDE_SERVER];
+  const desired = {...spec, ...(allowedDir ? {env:{ZAZA_MCP_ALLOWED_DIRS:allowedDir}} : {})};
+  if (previous !== undefined) {
+    if (JSON.stringify(previous) === JSON.stringify(desired)) return {changed:false,content:oldContent,reason:'already configured'};
+    if (!replace) throw new Error('Claude already has a zaza-lens server. Re-run with --replace only after reviewing it.');
+    if (!isOurClaudeEntry(previous)) throw new Error('Existing Claude entry does not appear to be Zaza Lens; refusing to replace it.');
+  }
+  data.mcpServers = {...(data.mcpServers || {}), [CLAUDE_SERVER]:desired};
+  return {changed:true,content:JSON.stringify(data,null,2)+'\n'};
+}
+
+export async function getCurrentFile(filePath) {
+  try {
+    const stat = await fs.lstat(filePath);
+    if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Refusing to modify a non-regular or linked configuration file: ' + filePath);
+    return {exists:true,content:await fs.readFile(filePath,'utf8'),mode:stat.mode & 0o777};
+  } catch(error) {
+    if(error.code === 'ENOENT') return {exists:false,content:'',mode:0o600};
+    throw error;
+  }
+}
+
+export async function saveConfig(filePath, previous, newContent) {
+  if (previous.exists) {
+    const current = await getCurrentFile(filePath);
+    if (!current.exists || current.content !== previous.content) throw new Error('Configuration changed since inspection. No file was written.');
+    // Backups are user-private and not deleted automatically.
+    const backup = filePath + '.zazalens-backup-' + new Date().toISOString().replace(/[:.]/g,'-') + '-' + process.pid;
+    await fs.copyFile(filePath, backup, fs.constants.COPYFILE_EXCL);
+    await fs.chmod(backup, 0o600).catch(()=>{});
+    console.log('Backup: ' + backup);
+  }
+  await fs.mkdir(path.dirname(filePath),{recursive:true,mode:0o700});
+  const tmp = filePath + '.zazalens-tmp-' + crypto.randomBytes(6).toString('hex');
+  try {
+    await fs.writeFile(tmp,newContent,{mode:previous.mode || 0o600,flag:'wx'});
+    await fs.rename(tmp,filePath);
+  } finally {await fs.rm(tmp,{force:true}).catch(()=>{});}
+}
+
+export async function prepareSetup(client, {source='npm',ref='',allowedDir='',replace=false,platform=process.platform,home=os.homedir(),env=process.env} = {}) {
+  const paths=configPaths({platform,home,env});
+  const filePath=paths[client];
+  if(!filePath) throw new Error('Client must be codex or claude.');
+  const previous=await getCurrentFile(filePath);
+  const spec=launchSpec({source,ref,platform});
+  const result=client==='codex' ? prepareCodex(previous.content,spec,allowedDir,replace) : prepareClaude(previous.content,spec,allowedDir,replace);
+  return {client,filePath,previous,...result,spec};
+}
