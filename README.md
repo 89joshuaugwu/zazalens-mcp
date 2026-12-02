@@ -6,11 +6,34 @@ This repository is intended for `https://github.com/89joshuaugwu/zazalens-mcp`.
 
 Zaza Lens reads hidden Unicode characters in text and supported metadata in PNG, JPEG and WebP images. A tool name or metadata value is a clue, **not proof that content came from AI**. The server cannot reliably identify AI-written text, detect invisible image watermarks or verify Content Credentials signatures. It does not claim to erase AI fingerprints.
 
-## Install now: local Git clone (works with npm 12)
+## Install from npm (recommended)
 
-The older command `npx -y github:89joshuaugwu/zazalens-mcp ...` can fail with `EALLOWGIT` on npm 12. npm 12 disables Git-source dependencies by default. **Do not change your global npm configuration just to install Zaza Lens.**
+Zaza Lens MCP **v1.4.0 is available on npm** at https://www.npmjs.com/package/zazalens-mcp. Install Node.js 22 or newer, then run **one** command for your assistant:
 
-Install Node.js 22+ (Node.js 24 LTS recommended) and Git first. In PowerShell, clone into a **permanent** folder, separate from other projects:
+```powershell
+npx -y zazalens-mcp@1.4.0 setup codex
+npx -y zazalens-mcp@1.4.0 setup claude
+npx -y zazalens-mcp@1.4.0 setup both
+```
+
+The version is pinned to avoid silently switching to future code. The installer previews its changes, asks for consent, and backs up existing configurations. Local image-folder access is **OFF by default**. If Zaza Lens is already connected from an older Git clone or ZIP, review the existing MCP entry and append `--replace` only when you want to change it.
+
+Verify the downloaded package without changing your assistant settings:
+
+```powershell
+npx -y zazalens-mcp@1.4.0 doctor
+npx -y zazalens-mcp@1.4.0 setup both --dry-run
+```
+
+To uninstall Zaza Lens entries (other MCP servers remain):
+
+```powershell
+npx -y zazalens-mcp@1.4.0 uninstall both
+```
+
+## Alternative: permanent local Git clone
+
+For a source-based installation that avoids npm downloads on each MCP startup, install Node.js 22+ and Git, then run in PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\Tools" | Out-Null
@@ -21,35 +44,9 @@ node .\setup\check.mjs
 node .\bin\cli.mjs setup both --source local
 ```
 
-You can replace `both` with `codex` or `claude`. The installer shows its plan and asks before writing configs. If you already had a Zaza Lens MCP entry, inspect it first, then use `--replace` only when appropriate. It **does not** overwrite other MCP servers, makes a backup before modifying an existing file, and leaves local image folder access off.
+You can replace `both` with `codex` or `claude`. Keep the cloned directory in place, because the assistant launches `mcp/stdio.mjs` from this path. For local-only verification, use `node .\bin\cli.mjs doctor`; for config removal, use `node .\bin\cli.mjs uninstall both`.
 
-**Keep the folder where you installed it.** Your client now launches `mcp/stdio.mjs` from that location, without downloading GitHub code at each startup. Restart the AI assistant after setup.
-
-To preview without writing:
-
-```powershell
-node .\bin\cli.mjs setup both --source local --dry-run
-```
-
-To remove just the Zaza Lens entries (backups and source remain):
-
-```powershell
-node .\bin\cli.mjs uninstall both
-```
-
-## One-command setup from npm (after publishing)
-
-When an **official** `zazalens-mcp@1.4.0` package has been published and verified on npm, users can run:
-
-```powershell
-npx -y zazalens-mcp@1.4.0 setup codex
-npx -y zazalens-mcp@1.4.0 setup claude
-npx -y zazalens-mcp@1.4.0 setup both
-```
-
-**Not available yet.** The owner must verify the package name, choose an explicit open-source license, publish through a secured npm account, and test the installed package on a clean Windows machine. The configured server will use the **pinned version** rather than silently upgrading on each launch. See [NPM_RELEASE_CHECKLIST.md](NPM_RELEASE_CHECKLIST.md) and [ROADMAP.md](ROADMAP.md).
-
-Advanced users who deliberately want GitHub-backed npm execution on npm 12 can pass `--allow-git=root` to a **single command**, but this explicitly relaxes npm's Git-source guard for that command. Prefer the local clone above or a verified npm release. Never set `allow-git=all` globally for this installer.
+The older GitHub-backed `npx -y github:89joshuaugwu/zazalens-mcp ...` command can fail with `EALLOWGIT` on npm 12. **Do not disable npm Git security settings globally** to work around this.
 
 ### Verify installation and troubleshoot
 
@@ -127,7 +124,7 @@ The local implementation supports legacy 2025-11-25 initialization and current 2
 
 For the full Next.js website, use the separate `Zaza-Lens-Website-NextJS-MCP.zip` bundle, not this local-MCP-only repository. The website can expose an optional, disabled-by-default, bearer-token-protected `/mcp` endpoint, but production public use requires authentication and abuse prevention. See `SETUP-FOR-EVERYONE.md`.
 
-**Licensing:** This bundle does not select a license on the owner's behalf. Before inviting broad external reuse, choose and add an appropriate license and review the notices for bundled dependencies in the separate website archive.
+**Licensing:** The public MCP source is distributed under the [MIT License](LICENSE). Other bundled projects, including the private website, may use different notices or terms.
 
 **Safety/privacy:** The scanner does not prove AI authorship or make content immune to provenance checks. Review individual metadata changes and keep required disclosures. Never give an untrusted MCP access to confidential files without reviewing its code and permissions.
 
