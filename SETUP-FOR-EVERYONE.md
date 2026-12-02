@@ -68,3 +68,8 @@ Claude web cannot start a program from your PC using the traditional local MCP c
 ## For the npm package owner
 
 Version 1.4.0 was published to npm under the `buildwithzaza` account. For future versions, follow [NPM_RELEASE_CHECKLIST.md](NPM_RELEASE_CHECKLIST.md): use verified email, 2FA or trusted publishing, package review, prepublish tests, and fresh-client smoke tests. Each new version must be published separately.
+
+
+## Compatibility expansion (v1.5.0 source preview)
+
+In the development branch, the CLI adds Gemini CLI, Cursor, native GitHub Copilot/VS Code and Windsurf setup and uninstall targets. The current npm v1.4.0 release still supports only Codex and Claude Desktop. Do not advertise npx@1.5.0 before that version has been published and tested. The `both` alias remains Codex + Claude.
