@@ -6,6 +6,14 @@ import {spawnSync} from 'node:child_process';
 import {createInterface} from 'node:readline/promises';
 import {prepareSetup,prepareUninstall,saveConfig} from './config.mjs';
 
+const SUPPORTED_CLIENTS=['codex','claude','gemini','cursor','copilot','windsurf'];
+function expandTarget(target){
+  if(target==='both') return ['codex','claude'];
+  if(target==='all') return [...SUPPORTED_CLIENTS];
+  if(SUPPORTED_CLIENTS.includes(target)) return [target];
+  throw new Error('Choose codex, claude, gemini, cursor, copilot, windsurf, both, or all.');
+}
+
 function help() {
   console.log(`Zaza Lens MCP: inspect evidence, preserve originals.
 
@@ -14,8 +22,14 @@ Commands:
   zazalens-mcp doctor                 Verify the local package
   zazalens-mcp setup codex            Connect to Codex CLI / VS Code extension
   zazalens-mcp setup claude           Connect to Claude Desktop
-  zazalens-mcp setup both             Connect to both apps
-  zazalens-mcp uninstall both         Remove Zaza Lens from both apps (backups kept)
+  zazalens-mcp setup both             Connect to Codex and Claude Desktop (unchanged)
+  zazalens-mcp setup gemini           Connect to Gemini CLI
+  zazalens-mcp setup cursor           Connect to Cursor (global)
+  zazalens-mcp setup copilot          Connect to native GitHub Copilot / VS Code MCP
+  zazalens-mcp setup windsurf         Connect to Windsurf Cascade
+  zazalens-mcp setup all              Configure all six supported apps
+  zazalens-mcp uninstall both         Remove Zaza Lens from Codex and Claude
+  zazalens-mcp uninstall all          Remove Zaza Lens from all supported apps
 
 Setup options:
   --source local                      Run from a permanent Git clone, no npm download
@@ -32,9 +46,11 @@ First install from GitHub (Node.js 22+):
   cd zazalens-mcp
   node bin/cli.mjs setup both --source local
 
-After publishing the npm package (not yet available):
-  npx -y zazalens-mcp@1.4.0 setup codex
-  npx -y zazalens-mcp@1.4.0 setup claude
+Published v1.4.0 supports Codex and Claude. After publishing v1.5.0:
+  npx -y zazalens-mcp@1.5.0 setup gemini
+  npx -y zazalens-mcp@1.5.0 setup cursor
+  npx -y zazalens-mcp@1.5.0 setup copilot
+  npx -y zazalens-mcp@1.5.0 setup windsurf
 
 Local file access is OFF unless --allow-images is supplied.
 `);
@@ -74,7 +90,7 @@ async function askConsent(){
 }
 
 async function install(target,args){
-  if(!['codex','claude','both'].includes(target)) throw new Error('Choose setup codex, setup claude or setup both.');
+  const targets=expandTarget(target);
   const options=parseOptions(args);
   selfTest();
   if(options.allowedDir){
@@ -83,7 +99,6 @@ async function install(target,args){
     if(!info.isDirectory()) throw new Error('--allow-images must point to an existing folder.');
     options.allowedDir=absolute;
   }
-  const targets=target==='both'?['codex','claude']:[target];
   const plans=[];
   for(const client of targets) plans.push(await prepareSetup(client,options));
   console.log('');
@@ -107,14 +122,13 @@ async function install(target,args){
 
 
 async function uninstall(target,args){
-  if(!['codex','claude','both'].includes(target))throw new Error('Choose uninstall codex, uninstall claude or uninstall both.');
+  const targets=expandTarget(target);
   let dryRun=false,yes=false;
   for(const arg of args){
     if(arg==='--dry-run')dryRun=true;
     else if(arg==='--yes')yes=true;
     else throw new Error('Unknown uninstall option: '+arg);
   }
-  const targets=target==='both'?['codex','claude']:[target];
   const plans=[];
   for(const client of targets)plans.push(await prepareUninstall(client));
   console.log('Zaza Lens MCP uninstall (configuration only)');

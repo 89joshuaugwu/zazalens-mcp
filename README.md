@@ -31,6 +31,27 @@ To uninstall Zaza Lens entries (other MCP servers remain):
 npx -y zazalens-mcp@1.4.0 uninstall both
 ```
 
+## More AI assistants (v1.5.0 development preview)
+
+This branch adds installers for **Gemini CLI**, **Cursor (global)**, **GitHub Copilot / VS Code's native Copilot harness**, and **Windsurf**, in addition to Codex and Claude Desktop. These are MCP **clients**; the AI model behind a client may differ.
+
+The official npm release remains **v1.4.0** until v1.5.0 is independently tested and published. Do not use the following `npx@1.5.0` commands yet. To test this source branch, use `node bin/cli.mjs setup <client> --source local --dry-run` and review its config changes.
+
+Once v1.5.0 is published, these commands will become available:
+
+```powershell
+npx -y zazalens-mcp@1.5.0 setup gemini
+npx -y zazalens-mcp@1.5.0 setup cursor
+npx -y zazalens-mcp@1.5.0 setup copilot
+npx -y zazalens-mcp@1.5.0 setup windsurf
+```
+
+The `both` option remains **Codex + Claude Desktop** for backward compatibility. The new `all` option configures all six clients; it may create settings even for apps you have not installed, so use it only when you intend to do so. Use `uninstall <client>` to remove only the Zaza Lens entry and keep other servers.
+
+Settings are stored in the app's **user-level** configuration: `~/.gemini/settings.json`, `~/.cursor/mcp.json`, `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`), and `~/.codeium/windsurf/mcp_config.json`. Copilot now prefers its **native** configuration instead of the deprecated `.vscode/mcp.json` format.
+
+Official client references: [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/), [Cursor](https://cursor.com/docs/mcp), [GitHub Copilot MCP](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+
 ## Alternative: permanent local Git clone
 
 For a source-based installation that avoids npm downloads on each MCP startup, install Node.js 22+ and Git, then run in PowerShell:

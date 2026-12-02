@@ -3,11 +3,12 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import {extraConfigPaths,prepareExtraClient,removeExtraClient,EXTRA_CLIENTS} from './extra-clients.mjs';
 
 export const SERVER = 'zaza_lens';
 export const CLAUDE_SERVER = 'zaza-lens';
 export const GITHUB_SPEC = 'github:89joshuaugwu/zazalens-mcp';
-export const NPM_SPEC = 'zazalens-mcp@1.4.0';
+export const NPM_SPEC = 'zazalens-mcp@1.5.0';
 export const LOCAL_ENTRY = fileURLToPath(new URL('../mcp/stdio.mjs', import.meta.url));
 
 function isObject(value) {
@@ -41,7 +42,7 @@ export function configPaths({platform = process.platform, home = os.homedir(), e
     : platform === 'darwin'
       ? pm.join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')
       : pm.join(home, '.config', 'Claude', 'claude_desktop_config.json');
-  return {claude, codex: pm.join(home, '.codex', 'config.toml')};
+  return {claude, codex: pm.join(home, '.codex', 'config.toml'), ...extraConfigPaths({platform,home,env})};
 }
 
 export function tomlString(value) {return JSON.stringify(value);}
@@ -201,18 +202,18 @@ export function removeClaude(content) {
 export async function prepareUninstall(client, {platform=process.platform,home=os.homedir(),env=process.env}={}) {
   const paths=configPaths({platform,home,env});
   const filePath=paths[client];
-  if(!filePath)throw new Error('Client must be codex or claude.');
+  if(!filePath)throw new Error('Unsupported MCP client: '+client);
   const previous=await getCurrentFile(filePath);
-  const result=client==='codex'?removeCodex(previous.content):removeClaude(previous.content);
+  const result=client==='codex'?removeCodex(previous.content):client==='claude'?removeClaude(previous.content):removeExtraClient(client,previous.content);
   return {client,filePath,previous,...result};
 }
 
 export async function prepareSetup(client, {source='npm',ref='',allowedDir='',replace=false,platform=process.platform,home=os.homedir(),env=process.env} = {}) {
   const paths=configPaths({platform,home,env});
   const filePath=paths[client];
-  if(!filePath) throw new Error('Client must be codex or claude.');
+  if(!filePath) throw new Error('Unsupported MCP client: '+client);
   const previous=await getCurrentFile(filePath);
   const spec=launchSpec({source,ref,platform});
-  const result=client==='codex' ? prepareCodex(previous.content,spec,allowedDir,replace) : prepareClaude(previous.content,spec,allowedDir,replace);
+  const result=client==='codex'?prepareCodex(previous.content,spec,allowedDir,replace):client==='claude'?prepareClaude(previous.content,spec,allowedDir,replace):prepareExtraClient(client,previous.content,spec,allowedDir,replace);
   return {client,filePath,previous,...result,spec};
 }

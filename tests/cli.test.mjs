@@ -39,7 +39,7 @@ function call(args,root){
 test('GitHub and future npm launcher use a single executable and pin refs safely',()=>{
   assert.equal(packageSpec('github'),'github:89joshuaugwu/zazalens-mcp');
   assert.equal(packageSpec('github','v1.3.0'),'github:89joshuaugwu/zazalens-mcp#v1.3.0');
-  assert.equal(packageSpec('npm'),'zazalens-mcp@1.4.0');
+  assert.equal(packageSpec('npm'),'zazalens-mcp@1.5.0');
   assert.throws(()=>packageSpec('github','bad\ncommand'));
   assert.throws(()=>packageSpec('npm','v1.3.0'));
   assert.equal(launchSpec({platform:'win32'}).command,'npx.cmd');

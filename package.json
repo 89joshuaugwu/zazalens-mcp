@@ -1,7 +1,7 @@
 {
   "name": "zazalens-mcp",
-  "version": "1.4.0",
-  "description": "Local-first Zaza Lens MCP with npm 12-safe local install, Codex/Claude setup and uninstall.",
+  "version": "1.5.0",
+  "description": "Local-first Zaza Lens MCP with safe installers for Codex, Claude Desktop, Gemini CLI, Cursor, Copilot and Windsurf.",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -15,7 +15,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/89joshuaugwu/zazalens-mcp.git"
+    "url": "git+https://github.com/89joshuaugwu/zazalens-mcp.git"
   },
   "bin": {
     "zazalens-mcp": "bin/cli.mjs"
@@ -40,7 +40,11 @@
     "unicode",
     "image-metadata",
     "codex",
-    "claude"
+    "claude",
+    "gemini-cli",
+    "cursor",
+    "github-copilot",
+    "windsurf"
   ],
   "license": "MIT",
   "homepage": "https://zazalens.vercel.app/connect",
