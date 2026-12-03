@@ -83,6 +83,7 @@ test('unverified C2PA markers are not offered for removal',async()=>{
 test('HTTP default is disabled, optional token protects access, and modern requests are validated',async()=>{
   const msg=modernRequest(3,'tools/call',{name:'inspect_text',arguments:{text:'Hello\u200b world'}});
   assert.equal((await handleMcpHttp(httpRequest(msg,modernHeaders(msg)),{})).status,503);
+  assert.equal((await handleMcpHttp(httpRequest(msg,modernHeaders(msg)),{ZAZA_MCP_PUBLIC:'1'})).status,503);
   assert.equal((await handleMcpHttp(httpRequest(msg,modernHeaders(msg)),{ZAZA_MCP_TOKEN:'secret'})).status,401);
   const headers={...modernHeaders(msg),authorization:'Bearer secret'};
   const ok=await handleMcpHttp(httpRequest(msg,headers),{ZAZA_MCP_TOKEN:'secret'});
@@ -94,7 +95,7 @@ test('HTTP default is disabled, optional token protects access, and modern reque
   const otherOrigin=await handleMcpHttp(httpRequest(msg,{...headers,origin:'https://evil.example'}),{ZAZA_MCP_TOKEN:'secret'});
   assert.equal(otherOrigin.status,403);
   const large='x'.repeat(3*1024*1024+100);
-  const oversized=await handleMcpHttp(httpRequest(request(4,'tools/call',{name:'inspect_text',arguments:{text:large}})),{ZAZA_MCP_PUBLIC:'1'});
+  const oversized=await handleMcpHttp(httpRequest(request(4,'tools/call',{name:'inspect_text',arguments:{text:large}}),{authorization:'Bearer secret'}),{ZAZA_MCP_TOKEN:'secret'});
   assert.equal(oversized.status,413);
   const hidden=await handleMcpHttp(httpRequest(msg,{...headers,'mcp-protocol-version':'2025-11-25'}),{ZAZA_MCP_TOKEN:'secret'});
   assert.equal(hidden.status,400);
@@ -144,8 +145,8 @@ test('image report separates a generic provenance container from signature check
 });
 
 test('HTTP parsing errors do not echo submitted data',async()=>{
-  const req=new Request('https://zaza.example/mcp',{method:'POST',headers:{'content-type':'application/json'},body:'not-json-private-text'});
-  const response=await handleMcpHttp(req,{ZAZA_MCP_PUBLIC:'1'});
+  const req=new Request('https://zaza.example/mcp',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer secret'},body:'not-json-private-text'});
+  const response=await handleMcpHttp(req,{ZAZA_MCP_TOKEN:'secret'});
   assert.equal(response.status,400);
   assert.doesNotMatch(await response.text(),/private-text/);
 });

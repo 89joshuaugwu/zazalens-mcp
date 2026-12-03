@@ -19,6 +19,9 @@ function isolatedEnv(root){
     HOME:root,
     USERPROFILE:root,
     APPDATA:path.join(root,'AppData','Roaming'),
+    CLAUDE_CONFIG_DIR:root,
+    COPILOT_HOME:path.join(root,'.copilot'),
+    GEMINI_CLI_HOME:root,
     ZAZA_MCP_ALLOWED_DIRS:''
   };
 }
@@ -216,4 +219,24 @@ test('explicit Desktop alias uses the same settings and bare setup needs a termi
     assert.match(bare.stderr,/Specify a client/);
     assert.deepEqual(await readdir(root),[]);
   }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test('CLI continues with safe assistants when one config is invalid',async()=>{
+  const root=await mkdtemp(path.join(os.tmpdir(),'zaza-partial-'));
+  try {
+    const files=tempConfigPaths(root);
+    await mkdir(path.dirname(files.claude),{recursive:true});
+    await writeFile(files.claude,'INVALID JSON');
+    const result=call(['setup','both','--source','local','--yes'],root);
+    assert.equal(result.status,1,result.stdout);
+    assert.match(result.stdout,/codex: updated/);
+    assert.match(result.stdout,/claude: skipped/);
+    assert.match(await readFile(files.codex,'utf8'),/mcp_servers.zaza_lens/);
+    assert.equal(await readFile(files.claude,'utf8'),'INVALID JSON');
+    const undo=call(['uninstall','both','--yes'],root);
+    assert.equal(undo.status,1,undo.stdout);
+    assert.match(undo.stdout,/codex: updated/);
+    assert.doesNotMatch(await readFile(files.codex,'utf8'),/mcp_servers.zaza_lens/);
+    assert.equal(await readFile(files.claude,'utf8'),'INVALID JSON');
+  }finally {await rm(root,{recursive:true,force:true});}
 });

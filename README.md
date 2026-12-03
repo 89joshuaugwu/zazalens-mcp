@@ -16,7 +16,7 @@ npx -y zazalens-mcp@latest setup
 
 This command runs the latest published installer. The connection it creates uses that release until you update it.
 
-**Security update:** v1.8.1 pins PDF.js 6.2.108 to address [CVE-2026-16633](https://github.com/advisories/GHSA-hq66-cqwq-w95j). Once v1.8.1 is published, run `npx -y zazalens-mcp@1.8.1 setup --replace` outside a source checkout to update selected existing connections. Restart those assistants afterward.
+**Security update:** v1.8.1 pins PDF.js 6.2.108 to address [CVE-2026-16633](https://github.com/advisories/GHSA-hq66-cqwq-w95j). Run `npx -y zazalens-mcp@latest setup --replace` outside a source checkout to update selected existing connections. Restart those assistants afterward.
 
 Use the arrow keys to move, Space to toggle an assistant, A to toggle all, and Enter to review. Confirm the configuration changes before restarting the selected apps.
 
@@ -156,3 +156,13 @@ Mac/Linux: `claude mcp add --transport stdio --scope user zaza-lens -- npx -y za
 Windows: `claude mcp add --transport stdio --scope user zaza-lens -- cmd /c npx -y zazalens-mcp@1.8.0 serve`
 
 Verify with `claude mcp get zaza-lens`. These commands use the published version. To test document tools from this branch, run `npm install` and register `node` with the absolute path to `mcp/stdio.mjs`. PDF text extraction requires the optional pdfjs-dist dependency on Node 22.13 or newer.
+
+## Configuration conflicts (v1.8.2)
+
+Setup and uninstall now report each selected assistant separately. A changed or malformed configuration is skipped, and unaffected assistants continue. A partial result returns a nonzero exit status. Close the affected app, review its current settings, and rerun the individual setup command with `--replace` (and the original source/file-access options). Existing configurations are backed up; no automatic retry overwrites a changed file. Do not run competing config editors simultaneously.
+
+## Experimental local Content Credentials verification
+
+Install the official c2patool separately and set `ZAZA_C2PATOOL` to its absolute executable path. Run `npx -y zazalens-mcp@latest verify <absolute-image-path>` explicitly. This uses the existing local adapter with remote manifest fetching and live OCSP disabled; it does not download a verifier, modify the image, or register a shell-capable MCP tool. Trust depends on the installed verifier and its trust anchors. Real signed/tampered sample interoperability remains to be validated; regular inspection still reports unverified markers.
+
+The hosted handler requires a bearer token. Anonymous mode is disabled; public OAuth and distributed rate limiting are not part of this release.

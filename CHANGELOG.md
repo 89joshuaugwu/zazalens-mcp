@@ -1,3 +1,10 @@
+## v1.8.2 — reliability and security hardening
+
+- Continue setup/uninstall for unaffected assistants after config conflicts, with individual outcomes and safe retry instructions.
+- Recheck reviewed configurations before replacement; protect newly created configs with exclusive publication.
+- Expose the existing experimental offline C2PA adapter through an explicit CLI command.
+- Require token authentication for hosted MCP and add high-severity dependency audit gates.
+
 ## v1.8.1 — security patch (pending publication)
 
 - Pin optional PDF.js to 6.2.108, the first patched release for CVE-2026-16633 (GHSA-hq66-cqwq-w95j).
