@@ -28,7 +28,7 @@ For one assistant, run `npx -y zazalens-mcp@1.7.0 setup <client>`. Use the ID th
 | Cursor | Code editor | cursor |
 | Windsurf | Cascade in the editor | windsurf |
 
-Use `doctor` to check the package. Append `--dry-run` to preview setup, or use `uninstall <client>` to remove a connection. The legacy `both` alias still addresses Codex and Claude Desktop. File access requires an explicit allowlisted folder.
+Use `doctor` to check the package. Append `--dry-run` to preview setup, or use `uninstall <client>` to remove a connection. In a noninteractive script, `setup all --yes` and `setup all --dry-run` retain the six original targets. Use an individual ID for a scripted Claude Code setup. The legacy `both` alias still addresses Codex and Claude Desktop. File access requires an explicit allowlisted folder.
 
 Settings use each client’s **user-level** configuration: `~/.gemini/settings.json` (or `$GEMINI_CLI_HOME/.gemini/settings.json`), `~/.cursor/mcp.json`, `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`), and `~/.codeium/windsurf/mcp_config.json`. The reviewed installer adds a tool filter for the Copilot CLI configuration format. Check the target harness and its settings path before setup. For a remote workspace, run setup on the machine where the harness runs. The Windsurf target configures legacy Cascade. If your editor has migrated to Devin Desktop, open Customize → MCPs to configure its separate user profile.
 

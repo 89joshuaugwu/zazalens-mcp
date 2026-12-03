@@ -93,8 +93,10 @@ async function askConsent(){
 async function install(target,args){
   const options=parseOptions(args);
   let targets=expandTarget(target);
-  if(target==='all') {
-    if(!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('Open a terminal to select assistants, or run setup with an individual client ID.');
+  if(target==='all' && (!process.stdin.isTTY || !process.stdout.isTTY)) {
+    if(!options.yes && !options.dryRun) throw new Error('Open a terminal to select assistants.');
+    targets=targets.filter(client=>client!=='claude-code'); // Preserve the six original noninteractive targets.
+  } else if(target==='all') {
     const {default:checkbox}=await import('@inquirer/checkbox');
     const names=['Codex','Claude Desktop','Claude Code','Gemini CLI','Cursor','GitHub Copilot CLI','Windsurf (Cascade)'];
     targets=await checkbox({message:'Choose the assistants to connect',required:true,

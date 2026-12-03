@@ -58,7 +58,8 @@
   },
   "bundledDependencies": [
     "pdf-lib",
-    "@xmldom/xmldom"
+    "@xmldom/xmldom",
+    "@inquirer/checkbox"
   ],
   "optionalDependencies": {
     "pdfjs-dist": "5.6.205"
