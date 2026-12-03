@@ -240,3 +240,26 @@ test('CLI continues with safe assistants when one config is invalid',async()=>{
     assert.equal(await readFile(files.claude,'utf8'),'INVALID JSON');
   }finally {await rm(root,{recursive:true,force:true});}
 });
+
+test('status checks all client settings without executing configured commands or exposing secrets',async()=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'zaza-status-'));
+ try {
+   const paths=tempConfigPaths(root);
+   const initial=call(['status'],root);
+   assert.equal(initial.status,0,initial.stderr);
+   assert.match(initial.stdout,/claude-code: not-configured/);
+   assert.deepEqual(await readdir(root),[]);
+   const setup=call(['setup','codex','--source','npm','--yes'],root);
+   assert.equal(setup.status,0,setup.stderr);
+   const current=call(['status','codex'],root);
+   assert.equal(current.status,0,current.stderr);
+   assert.match(current.stdout,/codex: current/);
+   const secret='PRIVATE_DO_NOT_DISPLAY';
+   await mkdir(path.dirname(paths.claude),{recursive:true});
+   await writeFile(paths.claude,JSON.stringify({mcpServers:{'zaza-lens':{command:'unknown',args:[secret]}}}));
+   const review=call(['status','claude'],root);
+   assert.equal(review.status,1);
+   assert.match(review.stdout,/needs-review/);
+   assert.doesNotMatch(review.stdout, /PRIVATE_DO_NOT_DISPLAY/);
+ }finally{await rm(root,{recursive:true,force:true});}
+});

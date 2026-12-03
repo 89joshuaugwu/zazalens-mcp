@@ -166,3 +166,9 @@ Setup and uninstall now report each selected assistant separately. A changed or 
 Install the official c2patool separately and set `ZAZA_C2PATOOL` to its absolute executable path. Run `npx -y zazalens-mcp@latest verify <absolute-image-path>` explicitly. This uses the existing local adapter with remote manifest fetching and live OCSP disabled; it does not download a verifier, modify the image, or register a shell-capable MCP tool. Trust depends on the installed verifier and its trust anchors. Real signed/tampered sample interoperability remains to be validated; regular inspection still reports unverified markers.
 
 The hosted handler requires a bearer token. Anonymous mode is disabled; public OAuth and distributed rate limiting are not part of this release.
+
+## Connection health (v1.8.3)
+
+Run `npx -y zazalens-mcp@latest status` (or `status claude-code`, `status codex`, etc.) outside the source repository. The check reads settings without executing configured commands or showing stored secrets. `current` means the entry matches the default pinned npm configuration; `configured-review` can be a legitimate local install or custom options. `not-configured` and `needs-review` identify missing or unsafe-to-read entries. This is configuration validation, not proof the assistant connected. Restart the app and ask it to call `inspect_text` with a non-sensitive example.
+
+Setup serializes cooperating Zaza Lens writers and checks file identity as well as contents, including replacement with identical bytes. It rejects linked or oversized configs. If a crash leaves a `.zazalens-lock` beside a config, confirm no installer is running before deleting only that lock file. Other applications do not honor this lock; close them before updating. Atomic rename is not a universal compare-and-swap.

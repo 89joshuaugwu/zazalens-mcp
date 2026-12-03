@@ -14,3 +14,7 @@
 - Hosted Claude web pilot: real client connection, token rotation, per-user OAuth and durable distributed rate limits/quotas before public launch.
 - Audit local file TOCTOU, third-party native/parser dependencies and Socket findings; do not bulk-upgrade dependencies.
 - Accessibility, reports, additional clients and desktop extension after real-client testing.
+
+## v1.8.3 additions
+
+- Cooperating-writer serialization and file identity checks, read-only client configuration health. Real assistant execution still requires client-specific acceptance tests.

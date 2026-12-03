@@ -1,3 +1,9 @@
+## v1.8.3 — configuration safety and connection health
+
+- Read-only per-client `status` command for seven supported clients; no configured executable invocation.
+- Serialize cooperating installers, reject linked/oversized settings and detect same-content file replacements.
+- Additional race and status regressions; continue preserving PDF.js patch and audit gates.
+
 ## v1.8.2 — reliability and security hardening
 
 - Continue setup/uninstall for unaffected assistants after config conflicts, with individual outcomes and safe retry instructions.
