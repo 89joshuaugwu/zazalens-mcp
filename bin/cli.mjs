@@ -22,6 +22,7 @@ function help() {
 Commands:
   zazalens-mcp serve                  Start the local MCP server over stdio
   zazalens-mcp doctor                 Verify the local package
+  zazalens-mcp status [client|all]    Read-only connection configuration check
   zazalens-mcp verify <absolute-image-path>  Experimental local C2PA report (requires trusted c2patool)
   zazalens-mcp setup codex            Connect to Codex CLI or IDE extension
   zazalens-mcp setup                  Choose assistants in a terminal
@@ -178,6 +179,19 @@ async function main(){
   if(command==='doctor'){
     if(args.length) throw new Error('doctor takes no arguments.');
     selfTest();return;
+  }
+  if(command==='status'){
+    if(args.length>1)throw new Error('Usage: zazalens-mcp status [client|all]');
+    let target=args[0]??'all';
+    if(target==='claude-desktop')target='claude';
+    if(target!=='all'&&!SUPPORTED_CLIENTS.includes(target))throw new Error('Choose a supported assistant or all.');
+    const {checkClients}=await import('./status.mjs');
+    const results=await checkClients(target==='all'?SUPPORTED_CLIENTS:[target]);
+    console.log('Zaza Lens connection configuration status ('+NPM_SPEC+')');
+    for(const item of results)console.log('  '+item.client+': '+item.status+(item.reason?' ('+item.reason+')':''));
+    console.log('Read-only. No configured commands executed. Restart your app and request inspect_text to test actual interoperability.');
+    if(results.some(item=>item.status==='needs-review'))process.exitCode=1;
+    return;
   }
   if(command==='verify'){
     if(args.length!==1) throw new Error('Usage: zazalens-mcp verify <absolute-image-path>');

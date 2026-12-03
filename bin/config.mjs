@@ -2,6 +2,7 @@ import manifest from '../package.json' with { type: 'json' };
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import {constants} from 'node:fs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {extraConfigPaths,prepareExtraClient,removeExtraClient,EXTRA_CLIENTS} from './extra-clients.mjs';
@@ -125,8 +126,25 @@ export function prepareClaude(oldContent, spec, allowedDir = '', replace = false
 export async function getCurrentFile(filePath) {
   try {
     const stat = await fs.lstat(filePath);
-    if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Refusing to modify a non-regular or linked configuration file: ' + filePath);
-    return {exists:true,content:await fs.readFile(filePath,'utf8'),mode:stat.mode & 0o777};
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1) throw new Error('Refusing to modify a non-regular or linked configuration file: ' + filePath);
+    const MAX_CONFIG=32*1024*1024;
+    if(stat.size>MAX_CONFIG)throw new Error('Configuration is larger than 32 MiB; review manually.');
+    const handle=await fs.open(filePath,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
+    try {
+      const before=await handle.stat();
+      if(!before.isFile() || before.nlink!==1 || before.dev!==stat.dev || before.ino!==stat.ino || before.size!==stat.size || before.mtimeMs!==stat.mtimeMs)throw new ConfigConflict();
+      const bytes=Buffer.alloc(before.size);
+      for(let offset=0;offset<bytes.length;){
+        const {bytesRead}=await handle.read(bytes,offset,bytes.length-offset,offset);
+        if(!bytesRead)throw new ConfigConflict();
+        offset+=bytesRead;
+      }
+      const after=await handle.stat();
+      const named=await fs.lstat(filePath);
+      if(!named.isFile()||named.isSymbolicLink()||named.nlink!==1 || named.dev!==after.dev||named.ino!==after.ino||named.size!==after.size||named.mtimeMs!==after.mtimeMs||
+        before.size!==after.size||before.mtimeMs!==after.mtimeMs||before.ctimeMs!==after.ctimeMs||before.mode!==after.mode||before.nlink!==after.nlink)throw new ConfigConflict();
+      return {exists:true,content:new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes),mode:after.mode&0o777,identity:[after.dev,after.ino,after.ctimeMs,after.mtimeMs,after.size].join(':')};
+    } finally {await handle.close();}
   } catch(error) {
     if(error.code === 'ENOENT') return {exists:false,content:'',mode:0o600};
     throw error;
@@ -135,7 +153,7 @@ export async function getCurrentFile(filePath) {
 
 export class ConfigConflict extends Error {
   constructor() {
-    super('Configuration changed since inspection. No configuration was overwritten. Close the assistant and retry.');
+    super('Configuration changed since inspection or another installer is writing it. No configuration was overwritten by this attempt. Close the assistant and retry.');
     this.name='ConfigConflict';
     this.code='ZAZA_CONFIG_CONFLICT';
   }
@@ -143,14 +161,28 @@ export class ConfigConflict extends Error {
 
 async function assertUnchanged(filePath,previous) {
   const current=await getCurrentFile(filePath);
-  if(current.exists!==previous.exists || current.content!==previous.content || current.mode!==previous.mode) {
+  if(current.exists!==previous.exists || current.content!==previous.content || current.mode!==previous.mode || current.identity!==previous.identity) {
     throw new ConfigConflict();
   }
 }
 
 export async function saveConfig(filePath, previous, newContent) {
-  await assertUnchanged(filePath,previous);
   await fs.mkdir(path.dirname(filePath),{recursive:true,mode:0o700});
+  // Serialize cooperating Zaza Lens installers. Other editors need not honor this lock.
+  const lockPath=filePath+'.zazalens-lock';
+  let lock;
+  try {lock=await fs.open(lockPath,'wx',0o600);}
+  catch(error){if(error.code==='EEXIST')throw new ConfigConflict();throw error;}
+  try {
+    await assertUnchanged(filePath,previous);
+    await writeReviewedConfig(filePath,previous,newContent);
+  } finally {
+    await lock.close();
+    await fs.unlink(lockPath).catch(()=>{});
+  }
+}
+
+async function writeReviewedConfig(filePath,previous,newContent){
   const tmp = filePath + '.zazalens-tmp-' + crypto.randomBytes(6).toString('hex');
   try {
     await fs.writeFile(tmp,newContent,{mode:previous.mode || 0o600,flag:'wx'});

@@ -27,3 +27,7 @@ v1.8.1 pins optional PDF.js 6.2.108 for CVE-2026-16633. Both document readers us
 ## Installer conflicts and private hosted access
 
 v1.8.2 never intentionally overwrites a configuration that differs from the reviewed snapshot. New files are created exclusively; existing replacements use a final check and atomic rename, not an OS-wide compare-and-swap. Close assistants and other config editors before setup. A partial failure is reported per assistant. The HTTP handler no longer accepts ZAZA_MCP_PUBLIC as an anonymous override. Rotate exposed tokens, use HTTPS, and configure platform-level quotas before any public pilot. No public OAuth service is enabled.
+
+## v1.8.3 configuration safety
+
+Installer reads are bounded, regular-file and identity checked. Cooperating Zaza Lens writers acquire an exclusive sibling lock before final checks and replacement. A stale lock is never broken automatically. Other writers may not honor this lock; close apps before running setup. `status` never launches commands extracted from configuration or prints their arguments or environment values.
