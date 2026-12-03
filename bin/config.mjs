@@ -133,23 +133,46 @@ export async function getCurrentFile(filePath) {
   }
 }
 
-export async function saveConfig(filePath, previous, newContent) {
-  if (previous.exists) {
-    const current = await getCurrentFile(filePath);
-    if (!current.exists || current.content !== previous.content) throw new Error('Configuration changed since inspection. No file was written.');
-    // Backups are user-private and not deleted automatically.
-    const backup = filePath + '.zazalens-backup-' + new Date().toISOString().replace(/[:.]/g,'-') + '-' + process.pid;
-    await fs.copyFile(filePath, backup, fs.constants.COPYFILE_EXCL);
-    await fs.chmod(backup, 0o600).catch(()=>{});
-    console.log('Backup: ' + backup);
+export class ConfigConflict extends Error {
+  constructor() {
+    super('Configuration changed since inspection. No configuration was overwritten. Close the assistant and retry.');
+    this.name='ConfigConflict';
+    this.code='ZAZA_CONFIG_CONFLICT';
   }
+}
+
+async function assertUnchanged(filePath,previous) {
+  const current=await getCurrentFile(filePath);
+  if(current.exists!==previous.exists || current.content!==previous.content || current.mode!==previous.mode) {
+    throw new ConfigConflict();
+  }
+}
+
+export async function saveConfig(filePath, previous, newContent) {
+  await assertUnchanged(filePath,previous);
   await fs.mkdir(path.dirname(filePath),{recursive:true,mode:0o700});
   const tmp = filePath + '.zazalens-tmp-' + crypto.randomBytes(6).toString('hex');
   try {
     await fs.writeFile(tmp,newContent,{mode:previous.mode || 0o600,flag:'wx'});
-    await fs.rename(tmp,filePath);
+    await assertUnchanged(filePath,previous);
+    if (previous.exists) {
+      // Save the exact reviewed snapshot, never a newly changed configuration.
+      const backup=filePath+'.zazalens-backup-'+new Date().toISOString().replace(/[:.]/g,'-')+'-'+process.pid+'-'+crypto.randomBytes(4).toString('hex');
+      await fs.writeFile(backup,previous.content,{mode:0o600,flag:'wx'});
+      await fs.chmod(backup,0o600).catch(()=>{});
+      console.log('Backup: '+backup);
+      // Best-effort final conflict check; rename is atomic, not a cross-process CAS.
+      await assertUnchanged(filePath,previous);
+      await fs.rename(tmp,filePath);
+    } else {
+      // Link publishes the complete temporary file only if the target is absent.
+      // Unlike rename, it cannot clobber a file created by another process.
+      try { await fs.link(tmp,filePath); }
+      catch(error) { if(error.code==='EEXIST') throw new ConfigConflict(); throw error; }
+    }
   } finally {await fs.rm(tmp,{force:true}).catch(()=>{});}
 }
+
 
 
 function codexSections(content) {

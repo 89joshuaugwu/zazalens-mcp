@@ -5,6 +5,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createInterface} from 'node:readline/promises';
 import {prepareSetup,prepareUninstall,saveConfig,NPM_SPEC} from './config.mjs';
+import {planBatch,applyBatch} from './batch.mjs';
 
 const SUPPORTED_CLIENTS=['codex','claude','claude-code','gemini','cursor','copilot','windsurf'];
 function expandTarget(target){
@@ -21,6 +22,7 @@ function help() {
 Commands:
   zazalens-mcp serve                  Start the local MCP server over stdio
   zazalens-mcp doctor                 Verify the local package
+  zazalens-mcp verify <absolute-image-path>  Experimental local C2PA report (requires trusted c2patool)
   zazalens-mcp setup codex            Connect to Codex CLI or IDE extension
   zazalens-mcp setup                  Choose assistants in a terminal
   zazalens-mcp setup claude-desktop   Connect to Claude Desktop (alias: claude)
@@ -114,25 +116,22 @@ async function install(target,args){
     if(!info.isDirectory()) throw new Error('--allow-images must point to an existing folder.');
     options.allowedDir=absolute;
   }
-  const plans=[];
-  for(const client of targets) plans.push(await prepareSetup(client,options));
+  const plans=await planBatch(targets,client=>prepareSetup(client,options));
   console.log('');
   console.log('Zaza Lens MCP setup');
   for(const plan of plans){
+    if(plan.error){console.log('  '+plan.client+': skipped ('+plan.error+')');continue;}
     console.log('  '+plan.client+': '+plan.filePath+' ('+(plan.changed?'will update':'already configured')+')');
     console.log('    command: '+plan.spec.command+' '+plan.spec.args.join(' '));
   }
   console.log('  local image folder: '+(options.allowedDir || 'OFF (default)'));
   console.log('  HTTP server: not enabled');
-  if(options.dryRun) {console.log('Dry run only. No changes made.');return;}
-  if(plans.every(plan=>!plan.changed)) {console.log('Already configured. No changes made.');return;}
-  if(!options.yes && !await askConsent()) {console.log('Cancelled. No files changed.');return;}
-  for(const plan of plans){
-    if(!plan.changed)continue;
-    await saveConfig(plan.filePath,plan.previous,plan.content);
-    console.log('Configured '+plan.client+'.');
-  }
-  console.log('Done. Restart your assistant and check its connected MCP tools.');
+  if(options.dryRun) {console.log('Dry run only. No changes made.');if(plans.some(p=>p.error))process.exitCode=1;return;}
+  if(plans.some(p=>p.changed) && !options.yes && !await askConsent()) {console.log('Cancelled. No files changed.');return;}
+  const results=await applyBatch(plans,saveConfig);
+  if(results.every(r=>r.status==='unchanged')) console.log('Already configured. No changes made.');
+  reportBatch(results,'setup');
+
 }
 
 
@@ -144,20 +143,29 @@ async function uninstall(target,args){
     else if(arg==='--yes')yes=true;
     else throw new Error('Unknown uninstall option: '+arg);
   }
-  const plans=[];
-  for(const client of targets)plans.push(await prepareUninstall(client));
+  const plans=await planBatch(targets,client=>prepareUninstall(client));
   console.log('Zaza Lens MCP uninstall (configuration only)');
-  for(const plan of plans)console.log('  '+plan.client+': '+plan.filePath+' ('+(plan.changed?'remove entry':'not installed')+')');
+  for(const plan of plans)console.log('  '+plan.client+': '+(plan.error?'skipped ('+plan.error+')':plan.filePath+' ('+(plan.changed?'remove entry':'not installed')+')'));
   console.log('  Other MCP servers and local source files will be kept.');
-  if(dryRun){console.log('Dry run only. No changes made.');return;}
-  if(plans.every(plan=>!plan.changed)){console.log('No Zaza Lens entries found. No changes made.');return;}
-  if(!yes && !await askConsent()) {console.log('Cancelled. No files changed.');return;}
-  for(const plan of plans){
-    if(!plan.changed)continue;
-    await saveConfig(plan.filePath,plan.previous,plan.content);
-    console.log('Removed '+plan.client+' entry.');
+  if(dryRun){console.log('Dry run only. No changes made.');if(plans.some(p=>p.error))process.exitCode=1;return;}
+  if(plans.some(p=>p.changed) && !yes && !await askConsent()) {console.log('Cancelled. No files changed.');return;}
+  reportBatch(await applyBatch(plans,saveConfig),'uninstall');
+}
+
+function reportBatch(results,action){
+  console.log('\nZaza Lens '+action+' summary');
+  for(const result of results){
+    console.log('  '+result.client+': '+result.status+(result.reason?' ('+result.reason+')':''));
+    if(!['updated','unchanged'].includes(result.status)) {
+      const command=action==='setup'?'setup '+result.client+' --replace':'uninstall '+result.client;
+      console.log('    Review settings, close the affected assistant, then retry '+command+' using the same install source and file-access options.');
+    }
   }
-  console.log('Done. Restart your assistant. Backups were preserved.');
+  const unsuccessful=results.filter(r=>!['updated','unchanged'].includes(r.status));
+  if(unsuccessful.length){
+    console.error('Partial '+action+': '+unsuccessful.length+' assistant(s) need attention. Successful changes were retained.');
+    process.exitCode=1;
+  } else console.log('Done. Restart your assistant and check its connected MCP tools.');
 }
 
 async function main(){
@@ -170,6 +178,14 @@ async function main(){
   if(command==='doctor'){
     if(args.length) throw new Error('doctor takes no arguments.');
     selfTest();return;
+  }
+  if(command==='verify'){
+    if(args.length!==1) throw new Error('Usage: zazalens-mcp verify <absolute-image-path>');
+    const {verifyLocalImage}=await import('../mcp/verify-local.mjs');
+    const result=await verifyLocalImage(args[0]);
+    console.log(JSON.stringify(result,null,2));
+    if(result.status!=='verifier_report'||result.validation_state==='Invalid')process.exitCode=1;
+    return;
   }
   if(command==='setup'){
     const hasTarget=args.length > 0 && !args[0].startsWith('-');

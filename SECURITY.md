@@ -23,3 +23,7 @@ The `uninstall` command removes only entries identified as Zaza Lens; it backs u
 ## PDF parser security
 
 v1.8.1 pins optional PDF.js 6.2.108 for CVE-2026-16633. Both document readers use text/metadata extraction rather than the PDF.js viewer and do not enable PDF scripting. XFA is explicitly disabled. A PDF metadata export preserves other content, which may include active PDF actions; it is not malware sanitization. Use a trusted viewer and do not assume an exported PDF is safe to open. Optional parser failures must not stop other inspection tools or corrupt JSON-RPC stdout.
+
+## Installer conflicts and private hosted access
+
+v1.8.2 never intentionally overwrites a configuration that differs from the reviewed snapshot. New files are created exclusively; existing replacements use a final check and atomic rename, not an OS-wide compare-and-swap. Close assistants and other config editors before setup. A partial failure is reported per assistant. The HTTP handler no longer accepts ZAZA_MCP_PUBLIC as an anonymous override. Rotate exposed tokens, use HTTPS, and configure platform-level quotas before any public pilot. No public OAuth service is enabled.

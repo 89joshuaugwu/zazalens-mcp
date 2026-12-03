@@ -1,5 +1,5 @@
 // A self-contained, stateless Streamable HTTP MCP handler for the Next.js App Router.
-// Deliberately disabled until a deployer sets a bearer token or explicitly opts into public use.
+// Token-only private pilot. Never enable anonymous access.
 import { timingSafeEqual } from 'node:crypto';
 import { dispatchRpc, MODERN_VERSION } from './jsonrpc.mjs';
 
@@ -51,7 +51,7 @@ export async function handleMcpHttp(request,env=process.env) {
   if(request.method!=='POST')return new Response('MCP uses POST requests.',{status:405,headers:{allow:'POST','cache-control':'no-store'}});
   if(!acceptedOrigin(request)) return bodyError(-32000,'Cross-origin MCP requests are disabled.',403);
   if(request.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return bodyError(-32600,'Content-Type must be application/json.',415);
-  const token=env.ZAZA_MCP_TOKEN;
+  const token=env.ZAZA_MCP_TOKEN?.trim();
   if (token) {
     const incoming=request.headers.get('authorization')||'';
     const expected='Bearer '+token;
@@ -59,8 +59,8 @@ export async function handleMcpHttp(request,env=process.env) {
     if(left.length!==right.length || !timingSafeEqual(left,right)){
       return new Response('Unauthorized',{status:401,headers:{'www-authenticate':'Bearer realm="Zaza Lens MCP"','cache-control':'no-store'}});
     }
-  } else if(env.ZAZA_MCP_PUBLIC!=='1') {
-    return new Response('MCP is disabled until ZAZA_MCP_TOKEN is configured, or ZAZA_MCP_PUBLIC=1 is set explicitly.',{status:503,headers:{'cache-control':'no-store'}});
+  } else {
+    return new Response('MCP is disabled until ZAZA_MCP_TOKEN is configured.',{status:503,headers:{'cache-control':'no-store'}});
   }
   let message;
   try {message=JSON.parse(await readLimited(request));}

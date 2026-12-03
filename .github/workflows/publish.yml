@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm install --ignore-scripts
+      - run: npm audit --audit-level=high
       - run: node --test tests/*.test.mjs
       - run: node bin/cli.mjs doctor
   publish:
@@ -34,4 +35,5 @@ jobs:
       - name: Verify release tag matches package
         run: node -e "if ('v'+require('./package.json').version !== process.env.GITHUB_REF_NAME) process.exit(1)"
       - run: npm install --ignore-scripts
+      - run: npm audit --audit-level=high
       - run: npm publish --access public --provenance
