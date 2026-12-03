@@ -1,6 +1,6 @@
 {
   "name": "zazalens-mcp",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Local-first Zaza Lens MCP with safe installers for Codex, Claude Desktop, Gemini CLI, Cursor, Copilot and Windsurf.",
   "type": "module",
   "engines": {
