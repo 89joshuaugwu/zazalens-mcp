@@ -43,7 +43,9 @@ export function configPaths({platform = process.platform, home = os.homedir(), e
     : platform === 'darwin'
       ? pm.join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')
       : pm.join(home, '.config', 'Claude', 'claude_desktop_config.json');
-  return {claude, codex: pm.join(home, '.codex', 'config.toml'), ...extraConfigPaths({platform,home,env,client})};
+  const codeHome=env.CLAUDE_CONFIG_DIR;
+  if(client==='claude-code' && codeHome && !pm.isAbsolute(codeHome)) throw new Error('CLAUDE_CONFIG_DIR must be absolute.');
+  return {claude, 'claude-code':codeHome?pm.join(codeHome,'.claude.json'):pm.join(home,'.claude.json'), codex: pm.join(home, '.codex', 'config.toml'), ...extraConfigPaths({platform,home,env,client})};
 }
 
 export function tomlString(value) {return JSON.stringify(value);}
@@ -205,7 +207,7 @@ export async function prepareUninstall(client, {platform=process.platform,home=o
   const filePath=paths[client];
   if(!filePath)throw new Error('Unsupported MCP client: '+client);
   const previous=await getCurrentFile(filePath);
-  const result=client==='codex'?removeCodex(previous.content):client==='claude'?removeClaude(previous.content):removeExtraClient(client,previous.content);
+  const result=client==='codex'?removeCodex(previous.content):(client==='claude'||client==='claude-code')?removeClaude(previous.content):removeExtraClient(client,previous.content);
   return {client,filePath,previous,...result};
 }
 
@@ -214,7 +216,8 @@ export async function prepareSetup(client, {source='npm',ref='',allowedDir='',re
   const filePath=paths[client];
   if(!filePath) throw new Error('Unsupported MCP client: '+client);
   const previous=await getCurrentFile(filePath);
-  const spec=launchSpec({source,ref,platform});
-  const result=client==='codex'?prepareCodex(previous.content,spec,allowedDir,replace):client==='claude'?prepareClaude(previous.content,spec,allowedDir,replace):prepareExtraClient(client,previous.content,spec,allowedDir,replace);
+  let spec=launchSpec({source,ref,platform});
+  if(client==='claude-code' && platform==='win32' && spec.command==='npx.cmd') spec={command:'cmd',args:['/c','npx',...spec.args]};
+  const result=client==='codex'?prepareCodex(previous.content,spec,allowedDir,replace):(client==='claude'||client==='claude-code')?prepareClaude(previous.content,spec,allowedDir,replace):prepareExtraClient(client,previous.content,spec,allowedDir,replace);
   return {client,filePath,previous,...result,spec};
 }

@@ -6,12 +6,12 @@ import {spawnSync} from 'node:child_process';
 import {createInterface} from 'node:readline/promises';
 import {prepareSetup,prepareUninstall,saveConfig,NPM_SPEC} from './config.mjs';
 
-const SUPPORTED_CLIENTS=['codex','claude','gemini','cursor','copilot','windsurf'];
+const SUPPORTED_CLIENTS=['codex','claude','claude-code','gemini','cursor','copilot','windsurf'];
 function expandTarget(target){
   if(target==='both') return ['codex','claude'];
   if(target==='all') return [...SUPPORTED_CLIENTS];
   if(SUPPORTED_CLIENTS.includes(target)) return [target];
-  throw new Error('Choose codex, claude, gemini, cursor, copilot, windsurf, both, or all.');
+  throw new Error('Choose codex, claude, claude-code, gemini, cursor, copilot, windsurf, both, or all.');
 }
 
 function help() {
@@ -22,13 +22,13 @@ Commands:
   zazalens-mcp doctor                 Verify the local package
   zazalens-mcp setup codex            Connect to Codex CLI or IDE extension
   zazalens-mcp setup claude           Connect to Claude Desktop
-  Claude Code (IDE or terminal): see the Claude Code instructions in README.md
+  zazalens-mcp setup claude-code      Connect to Claude Code
   zazalens-mcp setup both             Connect to Codex and Claude Desktop (unchanged)
   zazalens-mcp setup gemini           Connect to Gemini CLI
   zazalens-mcp setup cursor           Connect to Cursor (global)
   zazalens-mcp setup copilot          Connect to GitHub Copilot CLI
   zazalens-mcp setup windsurf         Connect to Windsurf Cascade
-  zazalens-mcp setup all              Configure all six supported apps
+  zazalens-mcp setup all              Choose any combination in a terminal
   zazalens-mcp uninstall both         Remove Zaza Lens from Codex and Claude
   zazalens-mcp uninstall all          Remove Zaza Lens from all supported apps
 
@@ -91,8 +91,16 @@ async function askConsent(){
 }
 
 async function install(target,args){
-  const targets=expandTarget(target);
   const options=parseOptions(args);
+  let targets=expandTarget(target);
+  if(target==='all') {
+    if(!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('Open a terminal to select assistants, or run setup with an individual client ID.');
+    const {default:checkbox}=await import('@inquirer/checkbox');
+    const names=['Codex','Claude Desktop','Claude Code','Gemini CLI','Cursor','GitHub Copilot CLI','Windsurf (Cascade)'];
+    targets=await checkbox({message:'Choose the assistants to connect',required:true,
+      instructions:' ↑/↓ move · Space toggle · A toggle all · Enter review',
+      choices:targets.map((value,i)=>({value,name:names[i]}))});
+  }
   selfTest();
   if(options.allowedDir){
     const absolute=path.resolve(options.allowedDir);
