@@ -202,3 +202,18 @@ test('local setup and uninstall work without npm or network and back up client c
     assert.ok((await readdir(path.dirname(cl))).some(f=>f.includes('backup')));
   }finally{await rm(root,{recursive:true,force:true});}
 });
+
+test('explicit Desktop alias uses the same settings and bare setup needs a terminal',async()=>{
+  const root=await mkdtemp(path.join(os.tmpdir(),'zazalens-picker-'));
+  try {
+    for(const client of ['claude','claude-desktop']){
+      const result=call(['setup',client,'--dry-run'],root);
+      assert.equal(result.status,0,result.stderr);
+      assert.ok(result.stdout.includes(tempConfigPaths(root).claude));
+    }
+    const bare=call(['setup','--yes'],root);
+    assert.equal(bare.status,1);
+    assert.match(bare.stderr,/Specify a client/);
+    assert.deepEqual(await readdir(root),[]);
+  }finally{await rm(root,{recursive:true,force:true});}
+});

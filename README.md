@@ -11,12 +11,14 @@ Zaza Lens reads hidden Unicode characters in text and supported metadata in PNG,
 Install Node.js 22.13 or newer. To choose multiple assistants, run:
 
 ```sh
-npx -y zazalens-mcp@1.7.0 setup all
+npx -y zazalens-mcp@latest setup all
 ```
+
+In the development checkout, bare `node bin/cli.mjs setup` also opens this picker, and `claude-desktop` is an explicit alias for `claude`.
 
 Use the arrow keys to move, Space to toggle an assistant, A to toggle all, and Enter to review. Confirm the configuration changes before restarting the selected apps.
 
-For one assistant, run `npx -y zazalens-mcp@1.7.0 setup <client>`. Use the ID that matches the app in which you want to use Zaza Lens.
+For one assistant, run `npx -y zazalens-mcp@latest setup <client>`. Use the ID that matches the app in which you want to use Zaza Lens.
 
 | App | Where you use it | Client ID |
 | --- | --- | --- |

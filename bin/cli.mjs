@@ -8,10 +8,11 @@ import {prepareSetup,prepareUninstall,saveConfig,NPM_SPEC} from './config.mjs';
 
 const SUPPORTED_CLIENTS=['codex','claude','claude-code','gemini','cursor','copilot','windsurf'];
 function expandTarget(target){
+  if(target==='claude-desktop') return ['claude'];
   if(target==='both') return ['codex','claude'];
   if(target==='all') return [...SUPPORTED_CLIENTS];
   if(SUPPORTED_CLIENTS.includes(target)) return [target];
-  throw new Error('Choose codex, claude, claude-code, gemini, cursor, copilot, windsurf, both, or all.');
+  throw new Error('Choose codex, claude-desktop (alias: claude), claude-code, gemini, cursor, copilot, windsurf, both, or all.');
 }
 
 function help() {
@@ -21,7 +22,8 @@ Commands:
   zazalens-mcp serve                  Start the local MCP server over stdio
   zazalens-mcp doctor                 Verify the local package
   zazalens-mcp setup codex            Connect to Codex CLI or IDE extension
-  zazalens-mcp setup claude           Connect to Claude Desktop
+  zazalens-mcp setup                  Choose assistants in a terminal
+  zazalens-mcp setup claude-desktop   Connect to Claude Desktop (alias: claude)
   zazalens-mcp setup claude-code      Connect to Claude Code
   zazalens-mcp setup both             Connect to Codex and Claude Desktop (unchanged)
   zazalens-mcp setup gemini           Connect to Gemini CLI
@@ -92,11 +94,13 @@ async function askConsent(){
 
 async function install(target,args){
   const options=parseOptions(args);
-  let targets=expandTarget(target);
-  if(target==='all' && (!process.stdin.isTTY || !process.stdout.isTTY)) {
+  const interactive=process.stdin.isTTY && process.stdout.isTTY;
+  if(!target && !interactive) throw new Error('Specify a client for noninteractive setup, e.g. setup codex.');
+  let targets=expandTarget(target ?? 'all');
+  if(target==='all' && !interactive) {
     if(!options.yes && !options.dryRun) throw new Error('Open a terminal to select assistants.');
     targets=targets.filter(client=>client!=='claude-code'); // Preserve the six original noninteractive targets.
-  } else if(target==='all') {
+  } else if(!target || target==='all') {
     const {default:checkbox}=await import('@inquirer/checkbox');
     const names=['Codex','Claude Desktop','Claude Code','Gemini CLI','Cursor','GitHub Copilot CLI','Windsurf (Cascade)'];
     targets=await checkbox({message:'Choose the assistants to connect',required:true,
@@ -168,7 +172,8 @@ async function main(){
     selfTest();return;
   }
   if(command==='setup'){
-    await install(args[0],args.slice(1));return;
+    const hasTarget=args.length > 0 && !args[0].startsWith('-');
+    await install(hasTarget ? args[0] : undefined,hasTarget ? args.slice(1) : args);return;
   }
   if(command==='uninstall'){
     await uninstall(args[0],args.slice(1));return;
