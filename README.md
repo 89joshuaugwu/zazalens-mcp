@@ -11,10 +11,10 @@ Zaza Lens reads hidden Unicode characters in text and supported metadata in PNG,
 Install Node.js 22.13 or newer. To choose multiple assistants, run:
 
 ```sh
-npx -y zazalens-mcp@latest setup all
+npx -y zazalens-mcp@latest setup
 ```
 
-In the development checkout, bare `node bin/cli.mjs setup` also opens this picker, and `claude-desktop` is an explicit alias for `claude`.
+This command runs the latest published installer. The connection it creates uses that release until you update it.
 
 Use the arrow keys to move, Space to toggle an assistant, A to toggle all, and Enter to review. Confirm the configuration changes before restarting the selected apps.
 
@@ -22,7 +22,7 @@ For one assistant, run `npx -y zazalens-mcp@latest setup <client>`. Use the ID t
 
 | App | Where you use it | Client ID |
 | --- | --- | --- |
-| Claude Desktop | Desktop chat | claude |
+| Claude Desktop | Desktop chat | claude-desktop (also accepts `claude`) |
 | Claude Code | Terminal or IDE integration | claude-code |
 | Codex | Terminal or IDE extension | codex |
 | Gemini CLI | Terminal | gemini |
@@ -149,8 +149,8 @@ Local stdio setup connects a desktop client. Browser chat requires a separately 
 
 With Claude Code installed, run the following in an IDE terminal. VS Code and JetBrains are supported Claude Code environments. This connection is separate from Claude Desktop.
 
-Mac/Linux: `claude mcp add --transport stdio --scope user zaza-lens -- npx -y zazalens-mcp@1.7.0 serve`
+Mac/Linux: `claude mcp add --transport stdio --scope user zaza-lens -- npx -y zazalens-mcp@1.8.0 serve`
 
-Windows: `claude mcp add --transport stdio --scope user zaza-lens -- cmd /c npx -y zazalens-mcp@1.7.0 serve`
+Windows: `claude mcp add --transport stdio --scope user zaza-lens -- cmd /c npx -y zazalens-mcp@1.8.0 serve`
 
 Verify with `claude mcp get zaza-lens`. These commands use the published version. To test document tools from this branch, run `npm install` and register `node` with the absolute path to `mcp/stdio.mjs`. PDF text extraction requires the optional pdfjs-dist dependency on Node 22.13 or newer.
