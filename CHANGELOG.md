@@ -1,3 +1,10 @@
+## v1.8.1 — security patch (pending publication)
+
+- Pin optional PDF.js to 6.2.108, the first patched release for CVE-2026-16633 (GHSA-hq66-cqwq-w95j).
+- Keep extraction-only processing; explicitly disable XFA and reject unexpected PDF.js versions.
+- Route third-party console diagnostics away from stdio JSON-RPC; preserve existing PDF, DOCX, TXT and image tools.
+- Add regression coverage for harmless embedded PDF actions and missing optional PDF dependencies. Metadata cleanup is not malware sanitization.
+
 ## v1.6.0 — 2026-12-03
 
 Adds six local MCP tools for PDF, DOCX and TXT inspection and selective cleanup. Exports a separate copy with the selected changes. PDF tools support Info and catalog XMP properties. Word and text tools locate individual hidden characters. Use Node 22.13 or later for PDF support.

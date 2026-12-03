@@ -8,7 +8,11 @@ import { dispatchRpc } from './jsonrpc.mjs';
 import { definitions } from './registry.mjs';
 import { makeLocalFileDefinitions } from './local-files.mjs';
 
-// A bare source checkout retains its original no-install tools. npm bundles PDF support.
+// Third-party parser warnings (including missing native PDF dependencies) may use
+// console.log/info/debug. Keep all of them off the JSON-RPC channel.
+for (const level of ['log','info','debug']) console[level]=console.error.bind(console);
+
+// A bare source checkout retains its original no-install tools. npm bundles core document support; PDF.js is optional.
 let hasPdf = true;
 try { createRequire(import.meta.url).resolve('@xmldom/xmldom'); }
 catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; hasPdf = false; }

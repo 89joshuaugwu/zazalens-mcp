@@ -66,3 +66,24 @@ test('DOCX and TXT exports preserve unselected text', async () => {
     assert.equal(copy.text, before.text.slice(0,finding.offset) + before.text.slice(finding.offset+finding.length));
   }
 });
+
+// A harmless embedded document action must not run during text-only inspection.
+test('patched PDF.js extracts without invoking embedded JavaScript', async () => {
+  const { inspectDocument } = await import('../mcp/document-engine.js');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const manifest = (await import('../package.json', { with: { type: 'json' } })).default;
+  assert.equal(pdfjs.version, '6.2.108');
+  assert.equal(pdfjs.version, manifest.optionalDependencies['pdfjs-dist']);
+  const pdf = await PDFDocument.create();
+  pdf.addPage().drawText('Harmless extraction probe');
+  pdf.setAuthor('Fixture author');
+  pdf.addJavaScript('zaza-regression', 'globalThis.__zazaPdfScriptRan = true;');
+  delete globalThis.__zazaPdfScriptRan;
+  const bytes = await pdf.save();
+  const original = bytes.slice();
+  const report = await inspectDocument(bytes, 'probe.pdf');
+  assert.match(report.text, /Harmless extraction probe/);
+  assert.ok(report.findings.some(f => f.label === 'Author'));
+  assert.equal(globalThis.__zazaPdfScriptRan, undefined);
+  assert.deepEqual(bytes, original);
+});
