@@ -8,12 +8,12 @@ Zaza Lens reads hidden Unicode characters in text and supported metadata in PNG,
 
 ## Install from npm (recommended)
 
-Zaza Lens MCP **v1.5.0 is available on npm** at https://www.npmjs.com/package/zazalens-mcp. Install Node.js 22 or newer, then run **one** command for your assistant:
+Find Zaza Lens MCP on npm at https://www.npmjs.com/package/zazalens-mcp. Install Node.js 22 or newer, then run **one** command for your assistant:
 
 ```powershell
-npx -y zazalens-mcp@1.5.0 setup codex
-npx -y zazalens-mcp@1.5.0 setup claude
-npx -y zazalens-mcp@1.5.0 setup both
+npx -y zazalens-mcp@1.6.0 setup codex
+npx -y zazalens-mcp@1.6.0 setup claude
+npx -y zazalens-mcp@1.6.0 setup both
 ```
 
 The version is pinned to avoid silently switching to future code. The installer previews its changes, asks for consent, and backs up existing configurations. Local image-folder access is **OFF by default**. If Zaza Lens is already connected from an older Git clone or ZIP, review the existing MCP entry and append `--replace` only when you want to change it.
@@ -21,14 +21,14 @@ The version is pinned to avoid silently switching to future code. The installer 
 Verify the downloaded package without changing your assistant settings:
 
 ```powershell
-npx -y zazalens-mcp@1.5.0 doctor
-npx -y zazalens-mcp@1.5.0 setup both --dry-run
+npx -y zazalens-mcp@1.6.0 doctor
+npx -y zazalens-mcp@1.6.0 setup both --dry-run
 ```
 
 To uninstall Zaza Lens entries (other MCP servers remain):
 
 ```powershell
-npx -y zazalens-mcp@1.5.0 uninstall both
+npx -y zazalens-mcp@1.6.0 uninstall both
 ```
 
 ## More AI assistants (v1.5.0)
@@ -38,10 +38,10 @@ This branch adds installers for **Gemini CLI**, **Cursor (global)**, **GitHub Co
 When testing from inside the source checkout, use `node bin/cli.mjs doctor` and `node bin/cli.mjs setup <client> --source local --dry-run`. See [Windows doctor troubleshooting](WINDOWS-DOCTOR.md). From a consumer directory, use these published commands.
 
 ```powershell
-npx -y zazalens-mcp@1.5.0 setup gemini
-npx -y zazalens-mcp@1.5.0 setup cursor
-npx -y zazalens-mcp@1.5.0 setup copilot
-npx -y zazalens-mcp@1.5.0 setup windsurf
+npx -y zazalens-mcp@1.6.0 setup gemini
+npx -y zazalens-mcp@1.6.0 setup cursor
+npx -y zazalens-mcp@1.6.0 setup copilot
+npx -y zazalens-mcp@1.6.0 setup windsurf
 ```
 
 The `both` option remains **Codex + Claude Desktop** for backward compatibility. The new `all` option configures all six clients; it may create settings even for apps you have not installed, so use it only when you intend to do so. Use `uninstall <client>` to remove only the Zaza Lens entry and keep other servers.
@@ -163,8 +163,8 @@ Local stdio setup connects a desktop client. Browser chat requires a separately 
 
 With Claude Code installed, run the following in an IDE terminal. VS Code and JetBrains are supported Claude Code environments. This connection is separate from Claude Desktop.
 
-Mac/Linux: `claude mcp add --transport stdio --scope user zaza-lens -- npx -y zazalens-mcp@1.5.1 serve`
+Mac/Linux: `claude mcp add --transport stdio --scope user zaza-lens -- npx -y zazalens-mcp@1.6.0 serve`
 
-Windows: `claude mcp add --transport stdio --scope user zaza-lens -- cmd /c npx -y zazalens-mcp@1.5.1 serve`
+Windows: `claude mcp add --transport stdio --scope user zaza-lens -- cmd /c npx -y zazalens-mcp@1.6.0 serve`
 
 Verify with `claude mcp get zaza-lens`. These commands use the published version. To test document tools from this branch, run `npm install` and register `node` with the absolute path to `mcp/stdio.mjs`. PDF text extraction requires the optional pdfjs-dist dependency on Node 22.13 or newer.

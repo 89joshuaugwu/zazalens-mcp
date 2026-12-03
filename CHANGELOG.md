@@ -1,3 +1,7 @@
+## v1.6.0 — 2026-12-03
+
+Adds six local MCP tools for PDF, DOCX and TXT inspection and selective cleanup. Exports a separate copy with the selected changes. PDF tools support Info and catalog XMP properties. Word and text tools locate individual hidden characters. Use Node 22.13 or later for PDF support.
+
 ## v1.4.0 (planned npm release, 2026-12-02)
 
 - Add `--source local` for a permanent, fully offline-after-clone MCP install without npm 12 Git-source downloads.
