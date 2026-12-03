@@ -1,6 +1,6 @@
 {
   "name": "zazalens-mcp",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Local-first Zaza Lens MCP with safe installers for Codex, Claude Desktop, Gemini CLI, Cursor, Copilot and Windsurf.",
   "type": "module",
   "engines": {
@@ -53,11 +53,13 @@
   },
   "dependencies": {
     "pdf-lib": "1.17.1",
-    "@xmldom/xmldom": "0.9.12"
+    "@xmldom/xmldom": "0.9.12",
+    "@inquirer/checkbox": "4.2.1"
   },
   "bundledDependencies": [
     "pdf-lib",
-    "@xmldom/xmldom"
+    "@xmldom/xmldom",
+    "@inquirer/checkbox"
   ],
   "optionalDependencies": {
     "pdfjs-dist": "5.6.205"

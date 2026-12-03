@@ -6,45 +6,29 @@ This repository is intended for `https://github.com/89joshuaugwu/zazalens-mcp`.
 
 Zaza Lens reads hidden Unicode characters in text and supported metadata in PNG, JPEG and WebP images. A tool name or metadata value is a clue, **not proof that content came from AI**. The server cannot reliably identify AI-written text, detect invisible image watermarks or verify Content Credentials signatures. It does not claim to erase AI fingerprints.
 
-## Install from npm (recommended)
+## Install from npm
 
-Find Zaza Lens MCP on npm at https://www.npmjs.com/package/zazalens-mcp. Install Node.js 22 or newer, then run **one** command for your assistant:
+Install Node.js 22.13 or newer. To choose multiple assistants, run:
 
-```powershell
-npx -y zazalens-mcp@1.6.0 setup codex
-npx -y zazalens-mcp@1.6.0 setup claude
-npx -y zazalens-mcp@1.6.0 setup both
+```sh
+npx -y zazalens-mcp@1.7.0 setup all
 ```
 
-The version is pinned to avoid silently switching to future code. The installer previews its changes, asks for consent, and backs up existing configurations. Local image-folder access is **OFF by default**. If Zaza Lens is already connected from an older Git clone or ZIP, review the existing MCP entry and append `--replace` only when you want to change it.
+Use the arrow keys to move, Space to toggle an assistant, A to toggle all, and Enter to review. Confirm the configuration changes before restarting the selected apps.
 
-Verify the downloaded package without changing your assistant settings:
+For one assistant, run `npx -y zazalens-mcp@1.7.0 setup <client>`. Use the ID that matches the app in which you want to use Zaza Lens.
 
-```powershell
-npx -y zazalens-mcp@1.6.0 doctor
-npx -y zazalens-mcp@1.6.0 setup both --dry-run
-```
+| App | Where you use it | Client ID |
+| --- | --- | --- |
+| Claude Desktop | Desktop chat | claude |
+| Claude Code | Terminal or IDE integration | claude-code |
+| Codex | Terminal or IDE extension | codex |
+| Gemini CLI | Terminal | gemini |
+| GitHub Copilot CLI | Terminal | copilot |
+| Cursor | Code editor | cursor |
+| Windsurf | Cascade in the editor | windsurf |
 
-To uninstall Zaza Lens entries (other MCP servers remain):
-
-```powershell
-npx -y zazalens-mcp@1.6.0 uninstall both
-```
-
-## More AI assistants (v1.5.0)
-
-This branch adds installers for **Gemini CLI**, **Cursor (global)**, **GitHub Copilot CLI**, and **Windsurf**, in addition to Codex and Claude Desktop. These are MCP **clients**; the AI model behind a client may differ.
-
-When testing from inside the source checkout, use `node bin/cli.mjs doctor` and `node bin/cli.mjs setup <client> --source local --dry-run`. See [Windows doctor troubleshooting](WINDOWS-DOCTOR.md). From a consumer directory, use these published commands.
-
-```powershell
-npx -y zazalens-mcp@1.6.0 setup gemini
-npx -y zazalens-mcp@1.6.0 setup cursor
-npx -y zazalens-mcp@1.6.0 setup copilot
-npx -y zazalens-mcp@1.6.0 setup windsurf
-```
-
-The `both` option remains **Codex + Claude Desktop** for backward compatibility. The new `all` option configures all six clients; it may create settings even for apps you have not installed, so use it only when you intend to do so. Use `uninstall <client>` to remove only the Zaza Lens entry and keep other servers.
+Use `doctor` to check the package. Append `--dry-run` to preview setup, or use `uninstall <client>` to remove a connection. In a noninteractive script, `setup all --yes` and `setup all --dry-run` retain the six original targets. Use an individual ID for a scripted Claude Code setup. The legacy `both` alias still addresses Codex and Claude Desktop. File access requires an explicit allowlisted folder.
 
 Settings use each client’s **user-level** configuration: `~/.gemini/settings.json` (or `$GEMINI_CLI_HOME/.gemini/settings.json`), `~/.cursor/mcp.json`, `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`), and `~/.codeium/windsurf/mcp_config.json`. The reviewed installer adds a tool filter for the Copilot CLI configuration format. Check the target harness and its settings path before setup. For a remote workspace, run setup on the machine where the harness runs. The Windsurf target configures legacy Cascade. If your editor has migrated to Devin Desktop, open Customize → MCPs to configure its separate user profile.
 
@@ -60,10 +44,10 @@ cd "$HOME\Tools"
 git clone https://github.com/89joshuaugwu/zazalens-mcp.git
 cd .\zazalens-mcp
 node .\setup\check.mjs
-node .\bin\cli.mjs setup both --source local
+node .\bin\cli.mjs setup all --source local
 ```
 
-You can replace `both` with `codex` or `claude`. Keep the cloned directory in place, because the assistant launches `mcp/stdio.mjs` from this path. For local-only verification, use `node .\bin\cli.mjs doctor`; for config removal, use `node .\bin\cli.mjs uninstall both`.
+You can replace `all` with `codex` or `claude`. Keep the cloned directory in place, because the assistant launches `mcp/stdio.mjs` from this path. For local-only verification, use `node .\bin\cli.mjs doctor`; for config removal, use `node .\bin\cli.mjs uninstall both`.
 
 The older GitHub-backed `npx -y github:89joshuaugwu/zazalens-mcp ...` command can fail with `EALLOWGIT` on npm 12. **Do not disable npm Git security settings globally** to work around this.
 
@@ -163,8 +147,8 @@ Local stdio setup connects a desktop client. Browser chat requires a separately 
 
 With Claude Code installed, run the following in an IDE terminal. VS Code and JetBrains are supported Claude Code environments. This connection is separate from Claude Desktop.
 
-Mac/Linux: `claude mcp add --transport stdio --scope user zaza-lens -- npx -y zazalens-mcp@1.6.0 serve`
+Mac/Linux: `claude mcp add --transport stdio --scope user zaza-lens -- npx -y zazalens-mcp@1.7.0 serve`
 
-Windows: `claude mcp add --transport stdio --scope user zaza-lens -- cmd /c npx -y zazalens-mcp@1.6.0 serve`
+Windows: `claude mcp add --transport stdio --scope user zaza-lens -- cmd /c npx -y zazalens-mcp@1.7.0 serve`
 
 Verify with `claude mcp get zaza-lens`. These commands use the published version. To test document tools from this branch, run `npm install` and register `node` with the absolute path to `mcp/stdio.mjs`. PDF text extraction requires the optional pdfjs-dist dependency on Node 22.13 or newer.
