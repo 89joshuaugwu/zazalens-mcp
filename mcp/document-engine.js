@@ -1,5 +1,6 @@
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
 import { fileURLToPath } from 'node:url';
+import manifest from '../package.json' with { type: 'json' };
 import { inspectText, cleanText } from '../public/inspector/text-engine.js';
 // Document inspection never renders HTML, follows document links or runs macros.
 const maxInput = 25 * 1024 * 1024;
@@ -200,13 +201,19 @@ function documentNotes(output) {
 async function pdfDocument(bytes) {
   let pdfjs;
   try { pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs'); }
-  catch { throw new Error('PDF text inspection requires pdfjs-dist with its optional dependencies and Node 22.13+ or 24+. From a source checkout run npm install --include=optional.'); }
+  catch { throw new Error('PDF text inspection requires the pinned pdfjs-dist package and its native optional dependencies on Node 22.13+ or 24+. From a source checkout run npm install --include=optional.'); }
+  // Exact version pin prevents accidental use of the affected PDF.js release.
+  if (pdfjs.version !== manifest.optionalDependencies['pdfjs-dist']) {
+    throw new Error('Unexpected PDF.js version. Reinstall the official Zaza Lens package with optional dependencies.');
+  }
   const vendor=new URL('./',import.meta.resolve('pdfjs-dist/package.json'));
   // PDF.js requires a forward slash at the end of asset paths, including on Windows.
   const assetDirectory = subdir => fileURLToPath(new URL(subdir, vendor)).replaceAll('\\', '/');
   pdfjs.GlobalWorkerOptions.workerSrc=new URL('legacy/build/pdf.worker.mjs',vendor).href;
   const task=pdfjs.getDocument({
-    verbosity:0, data:new Uint8Array(bytes), isEvalSupported:false, useSystemFonts:false, useWasm:false,
+    // Extraction only: do not construct the PDF viewer or a scripting manager.
+    // PDF.js 6 removed the old isEvalSupported option. Explicitly disable XFA.
+    verbosity:0, data:new Uint8Array(bytes), enableXfa:false, useSystemFonts:false, useWasm:false,
     cMapUrl:assetDirectory('cmaps/'), cMapPacked:true,
     standardFontDataUrl:assetDirectory('standard_fonts/'), stopAtErrors:true
   });
@@ -262,7 +269,7 @@ async function pdfDocument(bytes) {
         if(item) {item.id=field.id;item.removable=true;}
       }
       output.canCleanPdf=output.findings.some(f=>f.removable);
-      output.notes.push('Selectable properties can be removed from a separate PDF. The PDF fix covers the selected Info and catalog XMP fields. Other embedded data and visible page text remain outside this metadata cleanup.');
+      output.notes.push('Selectable properties can be removed from a separate PDF. The PDF fix covers the selected Info and catalog XMP fields. Other embedded data and visible page text remain outside this metadata cleanup. PDF metadata cleanup does not remove scripts or establish that a file is safe to open.');
     } catch(error) {
       output.canCleanPdf=false;
       output.notes.push('PDF properties are read-only for this file. '+(error?.message||'The PDF could not be safely rewritten.'));

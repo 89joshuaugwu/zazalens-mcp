@@ -22,3 +22,6 @@ jobs:
       - run: node setup/check.mjs
       - run: node bin/cli.mjs doctor
       - run: npm pack --dry-run --json
+      - name: Check optional PDF dependency fallback
+        run: npm install --ignore-scripts --omit=optional
+      - run: node tests/check-optional-pdf.mjs

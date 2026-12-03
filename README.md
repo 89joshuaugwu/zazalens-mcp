@@ -16,6 +16,8 @@ npx -y zazalens-mcp@latest setup
 
 This command runs the latest published installer. The connection it creates uses that release until you update it.
 
+**Security update:** v1.8.1 pins PDF.js 6.2.108 to address [CVE-2026-16633](https://github.com/advisories/GHSA-hq66-cqwq-w95j). Once v1.8.1 is published, run `npx -y zazalens-mcp@1.8.1 setup --replace` outside a source checkout to update selected existing connections. Restart those assistants afterward.
+
 Use the arrow keys to move, Space to toggle an assistant, A to toggle all, and Enter to review. Confirm the configuration changes before restarting the selected apps.
 
 For one assistant, run `npx -y zazalens-mcp@latest setup <client>`. Use the ID that matches the app in which you want to use Zaza Lens.
@@ -104,7 +106,7 @@ No `npm install` is needed for the **local MCP**. It has no paid AI API, databas
 
 **Local file access is OFF by default.** To enable the last two tools, re-run the PowerShell install script with an `-AllowedImageFolder` parameter or manually configure `ZAZA_MCP_ALLOWED_DIRS` for a folder you trust. The local server itself makes no outgoing network calls. The AI app may transmit findings to its provider.
 
-The npm installation includes PDF support. For a source checkout, run `npm install` to enable PDF tools. Supply the same original bytes for both calls. Select only removable IDs. Unselected XMP, visible text, embedded files and custom properties can contain additional copies of a value. PDF property cleanup is not document redaction. The **Zaza Lens website** has separate browser-based PDF/DOCX/TXT inspection and supported export features.
+PDF support requires the optional PDF.js package and its native optional dependencies. For a source checkout, run `npm install --include=optional` to enable PDF tools. If the optional dependency is unavailable, the other supported tools remain usable. Supply the same original bytes for both calls. Select only removable IDs. Unselected XMP, visible text, embedded files and custom properties can contain additional copies of a value. PDF property cleanup is not document redaction. The **Zaza Lens website** has separate browser-based PDF/DOCX/TXT inspection and supported export features.
 
 ## Tell an AI assistant to set it up
 

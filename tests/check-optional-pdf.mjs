@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { PDFDocument } from 'pdf-lib';
+import { documentTools } from '../mcp/documents.mjs';
+const require = createRequire(import.meta.url);
+assert.throws(() => require.resolve('pdfjs-dist/package.json'), { code: 'MODULE_NOT_FOUND' });
+const pdf = await PDFDocument.create();
+pdf.addPage().drawText('Optional dependency fixture');
+const file_base64 = Buffer.from(await pdf.save()).toString('base64');
+const inspect = name => documentTools.find(tool => tool.name === name);
+await assert.rejects(() => inspect('inspect_pdf').run({ file_base64 }), /requires the pinned pdfjs-dist package/);
+const txt = await inspect('inspect_txt').run({ file_base64: Buffer.from('Text still works').toString('base64') });
+assert.equal(txt.text, 'Text still works');
+console.log('PASS: PDF unavailable with clear error; other document tools still work');
