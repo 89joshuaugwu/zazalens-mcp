@@ -1,0 +1,37 @@
+name: Real assistant CLI compatibility
+on:
+  pull_request:
+    paths: ['bin/**','mcp/**','package.json','tests/client-acceptance.mjs','.github/workflows/client-compatibility.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {client: codex, package: '@openai/codex@0.173.0', executable: codex}
+          - {client: claude-code, package: '@anthropic-ai/claude-code@2.1.335', executable: claude}
+          - {client: gemini, package: '@google/gemini-cli@0.72.0', executable: gemini}
+          - {client: copilot, package: '@github/copilot@1.0.119', executable: copilot}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the MCP dependencies
+        run: npm install --ignore-scripts
+      - name: Install the pinned official CLI into a temporary directory
+        env:
+          CLIENT_PACKAGE: ${{ matrix.package }}
+        run: npm install --prefix "$RUNNER_TEMP/real-client" --no-audit --no-fund "$CLIENT_PACKAGE"
+      - name: Verify actual client configuration discovery without model requests
+        env:
+          ZAZA_CLIENT: ${{ matrix.client }}
+          ZAZA_CLIENT_BIN: ${{ matrix.executable }}
+        run: node tests/client-acceptance.mjs "$RUNNER_TEMP/real-client/node_modules/.bin"
