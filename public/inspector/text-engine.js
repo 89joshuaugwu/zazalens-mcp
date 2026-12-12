@@ -50,18 +50,26 @@ function excerpt(text, offset, length, codePoint) {
   const escape = s => s.replace(/[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, c => c === ' ' ? c : '‹' + notation(c.codePointAt(0)) + '›');
   return (start ? '…' : '') + escape(text.slice(start, offset)) + '⟦' + codePoint + '⟧' + escape(text.slice(offset + length, end)) + (end < text.length ? '…' : '');
 }
-const limit = 2000;
-export function inspectText(text) {
+// Count the complete input, but only allocate snippets for the requested page.
+export function inspectText(text, { skip = 0, limit = 2000, selected } = {}) {
   const findings = [];
+  const counts = new Map();
   let offset = 0, line = 1, column = 1, previousCode = -1, total = 0;
   for (const char of text) {
     const code = char.codePointAt(0), entry = classify(code);
     if (entry) {
       total++;
-      if (findings.length < limit) {
-        const codePoint = notation(code), context = excerpt(text, offset, char.length, codePoint);
+      let group = counts.get(code);
+      if (!group) {
+        group = { code_point: notation(code), label: entry.name, count: 0 };
+        counts.set(code, group);
+      }
+      group.count++;
+      const id = 'text-' + offset + '-' + code.toString(16);
+      if (total > skip && findings.length < limit && (!selected || selected.has(id))) {
+        const codePoint = group.code_point, context = excerpt(text, offset, char.length, codePoint);
         findings.push({
-          id: 'text-' + offset + '-' + code.toString(16), label: entry.name, kind: 'formatting', removable: true,
+          id, label: entry.name, kind: 'formatting', removable: true,
           value: codePoint + ' · Line ' + line + ', column ' + column + '\n' + context + '\n' + entry.explanation,
           codePoint, line, column, offset, length: char.length, context, explanation: entry.explanation
         });
@@ -75,18 +83,17 @@ export function inspectText(text) {
     previousCode = code;
   }
   const notes = ['Line and column count Unicode code points. Formatting can carry meaning in writing, mathematics and emoji. A character alone cannot identify an author or AI tool.'];
-  if (total > limit) notes.push('Found ' + total.toLocaleString('en-US') + ' occurrences. The first 2,000 are available for review and cleanup. Inspect a shorter passage to review later occurrences.');
-  return {format:'Text', findings, notes, total};
+  if (limit === 2000 && total > limit) notes.push('Found ' + total.toLocaleString('en-US') + ' occurrences. The first 2,000 are available for review and cleanup. Inspect a shorter passage to review later occurrences.');
+  return {format:'Text', findings, notes, total, by_code_point: [...counts.values()]};
 }
 export function cleanText(text, ids) {
   const selected = new Set(ids);
   if (!selected.size) return text;
   const pieces = [];
-  let last = 0, offset = 0, observed = 0;
+  let last = 0, offset = 0;
   for (const char of text) {
     const code = char.codePointAt(0);
     if (classify(code)) {
-      if (++observed > limit) break;
       if (selected.has('text-' + offset + '-' + code.toString(16))) {
         pieces.push(text.slice(last, offset));
         last = offset + char.length;

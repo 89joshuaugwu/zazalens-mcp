@@ -263,3 +263,11 @@ test('status checks all client settings without executing configured commands or
    assert.doesNotMatch(review.stdout, /PRIVATE_DO_NOT_DISPLAY/);
  }finally{await rm(root,{recursive:true,force:true});}
 });
+
+test('CLI reports the same version as the package', () => {
+  for (const flag of ['--version','-v']) {
+    const result = spawnSync(process.execPath, [cli,flag], {encoding:'utf8'});
+    assert.equal(result.status, 0);
+    assert.equal(result.stdout.trim(), manifest.version);
+  }
+});

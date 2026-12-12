@@ -150,3 +150,27 @@ test('HTTP parsing errors do not echo submitted data',async()=>{
   assert.equal(response.status,400);
   assert.doesNotMatch(await response.text(),/private-text/);
 });
+
+test('summary suppresses snippets and full pages allow precise cleanup past the default display cap', async () => {
+  const text = 'private example\u200b' + '\u00a0'.repeat(2001) + '\r\n😀\u200b';
+  const call = async options => (await dispatchRpc(request(9, 'tools/call', {
+    name: 'inspect_text', arguments: {text, ...options}
+  }))).result;
+  const summary = await call({detail: 'summary'});
+  assert.doesNotMatch(JSON.stringify(summary), /private example/);
+  assert.deepEqual(summary.structuredContent.findings, []);
+  assert.deepEqual(summary.structuredContent.by_code_point.map(group => group.count), [2, 2001]);
+  const first = (await call({})).structuredContent;
+  assert.equal(first.next_offset, 150);
+  const page = (await call({offset: 2001, limit: 1})).structuredContent;
+  assert.equal(page.next_offset, 2002);
+  const last = (await call({offset: page.next_offset})).structuredContent;
+  assert.equal(last.next_offset, null);
+  assert.equal(last.findings[0].line, 2);
+  assert.equal(last.findings[0].column, 2);
+  const cleaned = cleanTextOperation({text, finding_ids: [last.findings[0].id]});
+  assert.equal(cleaned.cleaned_text, text.slice(0, -1));
+  for (const invalid of [{detail: 'other'}, {limit: 0}, {offset: -1}, {limit: 151}, {offset: 0.5}]) {
+    assert.equal((await call(invalid)).isError, true);
+  }
+});

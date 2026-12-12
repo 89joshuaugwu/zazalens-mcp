@@ -87,3 +87,37 @@ test('patched PDF.js extracts without invoking embedded JavaScript', async () =>
   assert.equal(globalThis.__zazaPdfScriptRan, undefined);
   assert.deepEqual(bytes, original);
 });
+
+test('Word core metadata can be removed independently or alongside text, with source-bound IDs', async () => {
+  const { documentTools } = await import('../mcp/documents.mjs');
+  const { readFile } = await import('node:fs/promises');
+  const { default: JSZip } = await import('../mcp/vendor/jszip/jszip.min.cjs');
+  const fixture = await readFile(new URL('./sample-field.docx', import.meta.url));
+  const inspect = documentTools.find(tool => tool.name === 'inspect_docx').run;
+  const clean = documentTools.find(tool => tool.name === 'clean_docx').run;
+  const input = {file_base64: fixture.toString('base64')};
+  const summary = await inspect({...input, detail: 'summary'});
+  assert.equal(summary.property_count, 2);
+  assert.doesNotMatch(JSON.stringify(summary), /Buildwithzaza|Field notes|context|sections/);
+  const full = await inspect(input);
+  const author = full.findings.find(f => f.label === 'creator');
+  const space = full.findings.find(f => f.codePoint === 'U+200B');
+  assert.ok(author.removable);
+  const copy = await clean({...input, finding_ids: [author.id]});
+  const updated = {file_base64: copy.cleaned_file_base64};
+  const after = await inspect(updated);
+  assert.equal(after.text, full.text);
+  assert.ok(after.findings.some(f => f.label === 'title'));
+  assert.ok(!after.findings.some(f => f.label === 'creator'));
+  const body = async bytes => (await JSZip.loadAsync(bytes)).file('word/document.xml').async('string');
+  assert.equal(await body(Buffer.from(copy.cleaned_file_base64, 'base64')), await body(fixture));
+  await assert.rejects(clean({...updated, finding_ids: [space.id]}), /stale/);
+  const both = await clean({...input, finding_ids: [author.id, space.id]});
+  assert.equal((await inspect({file_base64: both.cleaned_file_base64})).total_findings, full.total_findings - 2);
+  const zip = await JSZip.loadAsync(fixture);
+  zip.file('_xmlsignatures/sig1.xml', '<Signature/>');
+  const signed = {file_base64: await zip.generateAsync({type: 'base64'})};
+  const locked = await inspect(signed);
+  assert.ok(locked.findings.every(f => !f.removable));
+  await assert.rejects(clean({...signed, finding_ids:[locked.findings[0].id]}), /read-only/);
+});

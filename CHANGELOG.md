@@ -1,3 +1,10 @@
+## v1.9.0 — focused reports and Word cleanup
+
+- Check the installed package version with `--version` or `-v`.
+- Count invisible characters by Unicode code point across the entire input. Page through text findings and clean approved IDs from any page.
+- Request summary reports for text, PDF, DOCX and TXT to omit source excerpts and property values.
+- Remove selected core properties from supported Word copies alongside body formatting.
+
 ## v1.8.3 — configuration safety and connection health
 
 - Read-only per-client `status` command for seven supported clients; no configured executable invocation.

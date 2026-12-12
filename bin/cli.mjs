@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // The setup command modifies only Zaza Lens entries in explicitly named client configs.
+import manifest from '../package.json' with { type: 'json' };
 import {stat} from 'node:fs/promises';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -21,6 +22,7 @@ function help() {
 
 Commands:
   zazalens-mcp serve                  Start the local MCP server over stdio
+  zazalens-mcp --version              Show the installed package version
   zazalens-mcp doctor                 Verify the local package
   zazalens-mcp status [client|all]    Read-only connection configuration check
   zazalens-mcp verify <absolute-image-path>  Experimental local C2PA report (requires trusted c2patool)
@@ -172,6 +174,10 @@ function reportBatch(results,action){
 async function main(){
   const [command,...args]=process.argv.slice(2);
   if(!command || command==='--help' || command==='help' || command==='-h'){help();return;}
+  if(command==='--version' || command==='-v'){
+    console.log(manifest.version);
+    return;
+  }
   if(command==='serve'){
     if(args.length) throw new Error('serve takes no arguments.');
     await import('../mcp/stdio.mjs');return;

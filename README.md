@@ -6,6 +6,16 @@ This repository is intended for `https://github.com/89joshuaugwu/zazalens-mcp`.
 
 Zaza Lens reads hidden Unicode characters in text and supported metadata in PNG, JPEG and WebP images. A tool name or metadata value is a clue, **not proof that content came from AI**. The server cannot reliably identify AI-written text, detect invisible image watermarks or verify Content Credentials signatures. It does not claim to erase AI fingerprints.
 
+## Public text inspection
+
+Add the following Streamable HTTP connector to an MCP client and choose **No sign-in**.
+
+```text
+https://zazalens-mcp-public.joshuaugwu89.workers.dev/mcp
+```
+
+This separate Cloudflare Worker offers read-only `inspect_text` for short, non-sensitive passages. Text is sent to Cloudflare. The shared beta allows 100 inspections per UTC day, with up to 4,000 UTF-16 units per call. For files and cleanup, use the browser inspector or local installation.
+
 ## Install from npm
 
 Install Node.js 22.13 or newer. To choose multiple assistants, run:
@@ -32,7 +42,7 @@ For one assistant, run `npx -y zazalens-mcp@latest setup <client>`. Use the ID t
 | Cursor | Code editor | cursor |
 | Windsurf | Cascade in the editor | windsurf |
 
-Use `doctor` to check the package. Append `--dry-run` to preview setup, or use `uninstall <client>` to remove a connection. In a noninteractive script, `setup all --yes` and `setup all --dry-run` retain the six original targets. Use an individual ID for a scripted Claude Code setup. The legacy `both` alias still addresses Codex and Claude Desktop. File access requires an explicit allowlisted folder.
+Use `--version` to see the installed version and `doctor` to check the package. Append `--dry-run` to preview setup, or use `uninstall <client>` to remove a connection. In a noninteractive script, `setup all --yes` and `setup all --dry-run` retain the six original targets. Use an individual ID for a scripted Claude Code setup. The legacy `both` alias still addresses Codex and Claude Desktop. File access requires an explicit allowlisted folder.
 
 Settings use each client’s **user-level** configuration: `~/.gemini/settings.json` (or `$GEMINI_CLI_HOME/.gemini/settings.json`), `~/.cursor/mcp.json`, `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`), and `~/.codeium/windsurf/mcp_config.json`. The reviewed installer adds a tool filter for the Copilot CLI configuration format. Check the target harness and its settings path before setup. For a remote workspace, run setup on the machine where the harness runs. The Windsurf target configures legacy Cascade. If your editor has migrated to Devin Desktop, open Customize → MCPs to configure its separate user profile.
 
@@ -93,13 +103,13 @@ No `npm install` is needed for the **local MCP**. It has no paid AI API, databas
 
 | Tool | Purpose | Access |
 | --- | --- | --- |
-| `inspect_text` | Find hidden formatting characters, positions and Unicode codes | Local or hosted |
-| `clean_text` | Remove only user-approved finding IDs from original text | Local or hosted |
-| `inspect_image` | Inspect base64 PNG/JPEG/WebP metadata (2 MiB limit) | Local or hosted |
-| `clean_image` | Export base64 image copy with selected removable metadata omitted | Local or hosted |
+| `inspect_text` | Find hidden formatting characters, positions and Unicode codes | Local or private HTTP |
+| `clean_text` | Remove only user-approved finding IDs from original text | Local or private HTTP |
+| `inspect_image` | Inspect base64 PNG/JPEG/WebP metadata (2 MiB limit) | Local or private HTTP |
+| `clean_image` | Export base64 image copy with selected removable metadata omitted | Local or private HTTP |
 | `inspect_pdf` | Extract page text, locate formatting characters and inspect Info/XMP metadata (25 MiB limit) | Local stdio |
 | `clean_pdf` | Return a base64 PDF copy with selected properties removed | Local stdio |
-| `inspect_docx`, `clean_docx` | Inspect Word body text and properties, export a copy with selected formatting occurrences removed | Local stdio |
+| `inspect_docx`, `clean_docx` | Inspect Word body text and properties, export a copy with selected core properties and formatting removed | Local stdio |
 | `inspect_txt`, `clean_txt` | Read UTF-8 or BOM-marked UTF-16, export selected changes to UTF-8 | Local stdio |
 | `inspect_image_file` | Scan an image directly from an explicitly allowed folder (8 MiB limit) | Local only; opt in |
 | `clean_image_file` | Save a separate cleaned copy (never overwrite existing file) | Local only; opt in |
@@ -165,7 +175,15 @@ Setup and uninstall now report each selected assistant separately. A changed or 
 
 Install the official c2patool separately and set `ZAZA_C2PATOOL` to its absolute executable path. Run `npx -y zazalens-mcp@latest verify <absolute-image-path>` explicitly. This uses the existing local adapter with remote manifest fetching and live OCSP disabled; it does not download a verifier, modify the image, or register a shell-capable MCP tool. Trust depends on the installed verifier and its trust anchors. Real signed/tampered sample interoperability remains to be validated; regular inspection still reports unverified markers.
 
-The hosted handler requires a bearer token. Anonymous mode is disabled; public OAuth and distributed rate limiting are not part of this release.
+The HTTP handler included in this package requires a bearer token. The separate public Cloudflare connector is limited to text inspection.
+
+## Reviewing long reports (v1.9.0)
+
+Use `detail: "summary"` with `inspect_text`, `inspect_pdf`, `inspect_docx` or `inspect_txt` for counts by Unicode code point without returning text excerpts, extracted body text or property values. The original input is still required. File tools also report the property count and a source hash.
+
+For exact locations and IDs, use the default full text report. Set `limit` to a page size from 1 to 150, then pass `next_offset` as `offset` with the same original text until it is null. Offsets count findings. The public connector accepts up to 40 results per call. Each public page uses one inspection.
+
+For local cleanup, review the findings and pass up to 150 approved IDs together with the original text to `clean_text`. Inspect the new copy before selecting further changes. In supported DOCX files, `clean_docx` can remove selected core properties such as creator and last editor along with body formatting. App and custom properties are read-only. Signed and macro-enabled packages are excluded from DOCX export.
 
 ## Connection health (v1.8.3)
 

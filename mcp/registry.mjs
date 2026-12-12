@@ -5,8 +5,16 @@ export const INSTRUCTIONS = 'Zaza Lens inspects precise hidden text characters a
 export const definitions = [
   {
     name:'inspect_text',
-    description:'Find supported invisible Unicode formatting characters with exact Unicode codes, line/column and stable finding IDs. No authorship or AI-detector score. Maximum 120,000 UTF-16 units.',
-    inputSchema:{type:'object',additionalProperties:false,properties:{text:{type:'string',description:'Source text to inspect, verbatim.'}},required:['text']},
+    description:'Count invisible Unicode characters by code point. Full detail includes exact locations and IDs. For long inputs follow next_offset with the same text. Summary omits source excerpts. Cannot establish authorship.',
+    inputSchema: {
+      type:'object', additionalProperties:false, required:['text'],
+      properties: {
+        text: {type:'string', maxLength:120000, description:'Source text to inspect, verbatim.'},
+        detail: {type:'string', enum:['full','summary'], default:'full', description:'Summary returns counts only. Full includes a page of evidence.'},
+        offset: {type:'integer', minimum:0, maximum:120000, default:0, description:'Number of findings to skip in full detail.'},
+        limit: {type:'integer', minimum:1, maximum:150, default:150, description:'Maximum findings on this page.'}
+      }
+    },
     annotations:{title:'Inspect hidden text characters',readOnlyHint:true,destructiveHint:false,openWorldHint:false},
     run:inspectTextOperation
   },

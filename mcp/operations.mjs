@@ -53,20 +53,34 @@ function summarizedReport(report, options = {}) {
   };
 }
 export function inspectTextOperation(args) {
-  const {text} = requireRecord(args);
+  const {text, detail = 'full', offset = 0, limit = DISPLAY_FINDINGS} = requireRecord(args);
   const source = readText(text);
-  const report = inspectText(source);
-  return summarizedReport(report, {text_length:source.length, changes_made:false});
+  if (!['summary', 'full'].includes(detail)) throw new Error('Choose summary or full detail.');
+  if (!Number.isInteger(offset) || offset < 0 || offset > MAX_TEXT_UNITS) {
+    throw new Error('Offset must be an integer from 0 to 120000.');
+  }
+  if (!Number.isInteger(limit) || limit < 1 || limit > DISPLAY_FINDINGS) {
+    throw new Error('Limit must be an integer from 1 to 150.');
+  }
+  const summary = detail === 'summary';
+  const report = inspectText(source, {skip: offset, limit: summary ? 0 : limit});
+  const end = offset + report.findings.length;
+  return summarizedReport(report, {
+    text_length: source.length, changes_made: false, detail,
+    by_code_point: report.by_code_point,
+    next_offset: !summary && end < report.total ? end : null
+  });
 }
 export function cleanTextOperation(args) {
   const {text,finding_ids} = requireRecord(args);
   const source = readText(text), ids = readIds(finding_ids);
-  const report = inspectText(source);
-  const allowed = new Map(report.findings.slice(0,DISPLAY_FINDINGS).map(f=>[f.id,f]));
-  const missing = ids.filter(id=>!allowed.has(id));
-  if (missing.length) throw new Error('One or more finding IDs are not present in the first 150 findings. Inspect the original text again.');
+  const report = inspectText(source, {selected: new Set(ids), limit: ids.length});
+  const allowed = new Map(report.findings.map(f => [f.id, f]));
+  if (allowed.size !== ids.length) {
+    throw new Error('One or more finding IDs are not present. Inspect the original text again.');
+  }
   const cleaned = cleanText(source, ids);
-  const remaining = inspectText(cleaned);
+  const remaining = inspectText(cleaned, {limit: 0});
   return {
     format:'Text', original_length:source.length, cleaned_length:cleaned.length,
     removed:ids.map(id=>({id,label:allowed.get(id).label,code_point:allowed.get(id).codePoint,location:`Line ${allowed.get(id).line}, column ${allowed.get(id).column}`})),

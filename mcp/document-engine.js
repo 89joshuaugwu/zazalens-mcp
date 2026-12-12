@@ -175,6 +175,17 @@ async function wordFixEligibility(zip) {
   return !Array.from(relationships.documentElement.children).some(node=>/digital-signature/i.test(node.getAttribute('Type')||''));
 }
 
+const corePart='docProps/core.xml';
+const coreTypes=new Map([
+  ['http://purl.org/dc/elements/1.1/',new Set(['creator','title','subject','description','identifier','language'])],
+  ['http://purl.org/dc/terms/',new Set(['created','modified'])],
+  ['http://schemas.openxmlformats.org/package/2006/metadata/core-properties',new Set(['lastModifiedBy','revision','keywords','category','version','lastPrinted','contentStatus'])]
+]);
+function coreId(node,index) {
+  if(node.children.length || !coreTypes.get(node.namespaceURI)?.has(node.localName)) return null;
+  return 'word-core-'+index+'-'+node.localName;
+}
+
 async function wordDocument(bytes) {
   const {zip,main}=await openWord(bytes);
   const output=readWordBody(main);
@@ -184,14 +195,17 @@ async function wordDocument(bytes) {
   for(const path of ['docProps/core.xml','docProps/app.xml','docProps/custom.xml']) {
     const xml=await xmlPart(zip,path,256*1024);
     if(!xml) continue;
-    for(const item of xml.documentElement.children) {
+    for(const [index,item] of Array.from(xml.documentElement.children).entries()) {
+      const count=output.findings.length;
       addProperty(output,item.getAttribute('name')||item.localName,item.textContent,path);
+      const id=path===corePart && output.canCleanDocx && coreId(item,index);
+      if(id && output.findings.length>count) Object.assign(output.findings[count],{id,removable:true});
       if(output.findings.length===maxProperties) break;
     }
   }
   output.notes.push('Text comes from the main Word document body. Paragraph numbers describe extracted order. Headers, footers, footnotes, comments, tracked deletions and embedded objects were excluded.');
   documentNotes(output);
-  output.notes.push(output.canCleanDocx ? 'Selected characters can be removed from supported Word body text in a separate DOCX copy.' : 'Word export is unavailable for this package. Use extracted plain text for cleanup.');
+  output.notes.push(output.canCleanDocx ? 'Selected core properties and supported formatting characters can be removed from a separate DOCX copy.' : 'Word export is unavailable for this package. Use extracted plain text for cleanup.');
   return output;
 }
 function documentNotes(output) {
@@ -295,14 +309,23 @@ export async function inspectDocument(bytes,filename='') {
   throw new Error('Unsupported or damaged document. Choose a PDF, DOCX or TXT file.');
 }
 
-/** Edit only selected, verified occurrences inside Word body runs. */
+/** Edit selected core properties and verified occurrences in Word body runs. */
 export async function cleanDocx(bytes, ids) {
   if (!(bytes instanceof Uint8Array) || bytes.length>maxInput) throw new Error('Choose a DOCX file up to 25 MiB.');
-  if (!Array.isArray(ids) || !ids.length) throw new Error('Select at least one formatting occurrence.');
+  if (!Array.isArray(ids) || !ids.length) throw new Error('Select at least one editable finding.');
   const {zip,main}=await openWord(bytes);
   if (!await wordFixEligibility(zip)) throw new Error('This Word package cannot be exported safely. Download the cleaned text instead.');
   const source=readWordBody(main);
   const selection=new Set(ids);
+  if(ids.some(id=>typeof id!=='string')) throw new Error('Invalid finding ID.');
+  if(ids.some(id=>id.startsWith('word-core-'))) {
+    const core=await xmlPart(zip,corePart,256*1024);
+    if(!core) throw new Error('Word core properties are missing.');
+    for(const [index,node] of Array.from(core.documentElement.children).entries()) {
+      if(selection.delete(coreId(node,index))) node.parentNode.removeChild(node);
+    }
+    zip.file(corePart,new XMLSerializer().serializeToString(core),{date:zip.file(corePart).date,createFolders:false});
+  }
   const edits=inspectText(source.text).findings.filter(item=>selection.has(item.id));
   if(edits.length!==selection.size) throw new Error('The selected occurrences no longer match this document.');
   let index=0;
@@ -328,9 +351,9 @@ export async function cleanDocx(bytes, ids) {
   });
   if(index!==edits.length) throw new Error('Could not map every selection to Word text.');
   for(const apply of mutations) apply();
-  if(readWordBody(main).text!==cleanText(source.text,ids)) throw new Error('Word export did not match the requested changes.');
+  if(readWordBody(main).text!==cleanText(source.text,[...selection])) throw new Error('Word export did not match the requested changes.');
   const mainEntry=zip.file('word/document.xml');
-  zip.file('word/document.xml',new XMLSerializer().serializeToString(main),{date:mainEntry.date,createFolders:false,compression:'DEFLATE'});
+  if(edits.length) zip.file('word/document.xml',new XMLSerializer().serializeToString(main),{date:mainEntry.date,createFolders:false,compression:'DEFLATE'});
   return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
 }
 
