@@ -7,10 +7,12 @@ async function raster(bytes,pageNumber) {
   const {createCanvas,loadImage}=await import('@napi-rs/canvas');
   if(bytes.subarray(0,5).toString()==='%PDF-'){
     const pdf=await import('pdfjs-dist/legacy/build/pdf.mjs');
+    // PDF.js checks for a trailing forward slash even on Windows.
+    const assets=path.dirname(require.resolve('pdfjs-dist/package.json')).split(path.sep).join('/');
     const task=pdf.getDocument({
       data:new Uint8Array(bytes),enableXfa:false,useWasm:false,stopAtErrors:true,
       maxImageSize:16000000,verbosity:0,
-      standardFontDataUrl:path.join(path.dirname(require.resolve('pdfjs-dist/package.json')),'standard_fonts')+path.sep
+      standardFontDataUrl:assets+'/standard_fonts/',cMapUrl:assets+'/cmaps/',cMapPacked:true
     });
     try {
       const doc=await task.promise;
