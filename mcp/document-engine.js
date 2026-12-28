@@ -326,7 +326,7 @@ export async function cleanDocx(bytes, ids) {
     }
     zip.file(corePart,new XMLSerializer().serializeToString(core),{date:zip.file(corePart).date,createFolders:false});
   }
-  const edits=inspectText(source.text).findings.filter(item=>selection.has(item.id));
+  const edits=inspectText(source.text,{limit:selection.size,selected:selection,compact:true}).findings;
   if(edits.length!==selection.size) throw new Error('The selected occurrences no longer match this document.');
   let index=0;
   // Defer edits until traversal ends so removing an element cannot move the walker.

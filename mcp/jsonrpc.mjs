@@ -17,6 +17,7 @@ function validateArgs(schema,args) {
   for (const [key,val] of Object.entries(args)) {
     const def=schema.properties[key];
     if (def.type==='string' && typeof val!=='string') throw new Error(key+' must be a string.');
+    if (def.type==='boolean' && typeof val!=='boolean') throw new Error(key+' must be boolean.');
     if (def.type==='array' && !Array.isArray(val)) throw new Error(key+' must be an array.');
   }
 }

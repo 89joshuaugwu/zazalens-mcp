@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const child=spawn(process.execPath,[path.join(root,'mcp','stdio.mjs')],{cwd:root,stdio:['pipe','pipe','pipe'],env:{...process.env,ZAZA_MCP_ALLOWED_DIRS:''}});
+const child=spawn(process.execPath,[path.join(root,'mcp','stdio.mjs')],{cwd:root,stdio:['pipe','pipe','pipe'],env:{...process.env,ZAZA_MCP_ALLOWED_DIRS:'',ZAZA_MCP_DOCUMENT_DIRS:''}});
 const metadata={'io.modelcontextprotocol/protocolVersion':'2026-07-28','io.modelcontextprotocol/clientCapabilities':{},'io.modelcontextprotocol/clientInfo':{name:'zaza-lens-check',version:'1.0.0'}};
 const requests=[
  {jsonrpc:'2.0',id:1,method:'server/discover',params:{_meta:metadata}},

@@ -72,7 +72,7 @@ test('patched PDF.js extracts without invoking embedded JavaScript', async () =>
   const { inspectDocument } = await import('../mcp/document-engine.js');
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const manifest = (await import('../package.json', { with: { type: 'json' } })).default;
-  assert.equal(pdfjs.version, '6.2.108');
+  assert.equal(pdfjs.version, '6.5.438');
   assert.equal(pdfjs.version, manifest.optionalDependencies['pdfjs-dist']);
   const pdf = await PDFDocument.create();
   pdf.addPage().drawText('Harmless extraction probe');

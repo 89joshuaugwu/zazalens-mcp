@@ -13,7 +13,7 @@ This is a local, free MCP inspector. It does not claim to identify all AI-genera
 
 ## Install the local server now
 
-1. Install Node.js 22 or newer (Node 24 LTS recommended) from https://nodejs.org/ and Git from https://git-scm.com/. Open a new PowerShell terminal.
+1. Install Node.js 22.13 or newer (Node 24 LTS recommended) from https://nodejs.org/ and Git from https://git-scm.com/. Open a new PowerShell terminal.
 2. Use a permanent folder outside other repositories, then clone:
 
 ```powershell

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Dependency-free STDIO entrypoint for Claude Desktop, Codex CLI and compatible MCP clients.
+import { ocrTools } from './ocr.mjs';
+// Local STDIO entrypoint for Claude Desktop, Codex CLI and compatible MCP clients.
 // stdout is reserved solely for JSON-RPC. All diagnostics go to stderr.
-import { createRequire } from 'node:module';
+import { availableDocuments } from './capabilities.mjs';
+import { documentFiles } from './document-files.mjs';
 import { once } from 'node:events';
 import readline from 'node:readline';
 import { dispatchRpc } from './jsonrpc.mjs';
@@ -13,12 +15,9 @@ import { makeLocalFileDefinitions } from './local-files.mjs';
 for (const level of ['log','info','debug']) console[level]=console.error.bind(console);
 
 // A bare source checkout retains its original no-install tools. npm bundles core document support; PDF.js is optional.
-let hasPdf = true;
-try { createRequire(import.meta.url).resolve('@xmldom/xmldom'); }
-catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; hasPdf = false; }
-const documentTools = hasPdf ? (await import('./documents.mjs')).documentTools : [];
+const documentTools=await availableDocuments();
 let tools;
-try { tools=[...definitions,...documentTools,...makeLocalFileDefinitions()]; }
+try { tools=[...definitions,...documentTools,...makeLocalFileDefinitions(),...documentFiles(documentTools),...ocrTools(documentTools)]; }
 catch(error) { console.error('Zaza Lens MCP could not start:',error.message); process.exit(1); }
 const rl=readline.createInterface({input:process.stdin,crlfDelay:Infinity});
 async function send(response) {

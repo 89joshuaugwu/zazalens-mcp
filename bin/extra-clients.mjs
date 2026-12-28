@@ -56,7 +56,7 @@ function wanted(client,spec,allowedDir) {
     args:[...spec.args],
     ...(client==='copilot'?{tools:['*']}:{})
   };
-  if(allowedDir) configured.env={ZAZA_MCP_ALLOWED_DIRS:allowedDir};
+  if(allowedDir || spec.env) configured.env={...spec.env,...(allowedDir?{ZAZA_MCP_ALLOWED_DIRS:allowedDir}:{})};
   return configured;
 }
 

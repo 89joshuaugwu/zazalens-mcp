@@ -1,10 +1,10 @@
 {
   "name": "zazalens-mcp",
-  "version": "1.9.0",
-  "description": "Local-first Zaza Lens MCP with safe installers for Codex, Claude Desktop, Gemini CLI, Cursor, Copilot and Windsurf.",
+  "version": "1.11.0",
+  "description": "Local MCP for invisible Unicode, image metadata, EXIF, GPS, PDF, Word and text cleanup. Works with Claude Code, Claude Desktop, Codex and more.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "start": "node mcp/stdio.mjs",
@@ -29,7 +29,10 @@
     "setup/check.mjs",
     "README.md",
     "SECURITY.md",
-    "PROVIDER_COVERAGE.md"
+    "PROVIDER_COVERAGE.md",
+    "public/inspector/exif.js",
+    "CHANGELOG.md",
+    "tests/sample-field.docx"
   ],
   "publishConfig": {
     "access": "public"
@@ -44,7 +47,12 @@
     "gemini-cli",
     "cursor",
     "github-copilot",
-    "windsurf"
+    "windsurf",
+    "claude-code",
+    "exif",
+    "pdf",
+    "docx",
+    "metadata-cleaner"
   ],
   "license": "MIT",
   "homepage": "https://zazalens.vercel.app/connect",
@@ -52,9 +60,9 @@
     "url": "https://github.com/89joshuaugwu/zazalens-mcp/issues"
   },
   "dependencies": {
-    "pdf-lib": "1.17.1",
+    "@inquirer/checkbox": "4.2.1",
     "@xmldom/xmldom": "0.9.12",
-    "@inquirer/checkbox": "4.2.1"
+    "pdf-lib": "1.17.1"
   },
   "bundledDependencies": [
     "pdf-lib",
@@ -62,6 +70,10 @@
     "@inquirer/checkbox"
   ],
   "optionalDependencies": {
-    "pdfjs-dist": "6.2.108"
+    "@napi-rs/canvas": "1.2.1",
+    "@tesseract.js-data/eng": "1.0.0",
+    "image-size": "2.4.0",
+    "pdfjs-dist": "6.5.438",
+    "tesseract.js": "7.0.0"
   }
 }

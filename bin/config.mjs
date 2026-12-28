@@ -58,8 +58,10 @@ export function codexBlock(spec, allowedDir = '') {
     `command = ${tomlString(spec.command)}`,
     `args = [${spec.args.map(tomlString).join(', ')}]`,
   ];
-  if (allowedDir) {
-    entries.push('', `[mcp_servers.${SERVER}.env]`, `ZAZA_MCP_ALLOWED_DIRS = ${tomlString(allowedDir)}`);
+  if (allowedDir || spec.env?.ZAZA_MCP_DOCUMENT_DIRS) {
+    entries.push('', `[mcp_servers.${SERVER}.env]`);
+    if(spec.env?.ZAZA_MCP_DOCUMENT_DIRS) entries.push(`ZAZA_MCP_DOCUMENT_DIRS = ${tomlString(spec.env.ZAZA_MCP_DOCUMENT_DIRS)}`);
+    if(allowedDir) entries.push(`ZAZA_MCP_ALLOWED_DIRS = ${tomlString(allowedDir)}`);
   }
   return entries.join('\n') + '\n';
 }
@@ -113,7 +115,7 @@ export function prepareClaude(oldContent, spec, allowedDir = '', replace = false
   if (!isObject(data)) throw new Error('Claude configuration must be a JSON object.');
   if (data.mcpServers !== undefined && !isObject(data.mcpServers)) throw new Error('Claude mcpServers must be a JSON object.');
   const previous = data.mcpServers?.[CLAUDE_SERVER];
-  const desired = {...spec, ...(allowedDir ? {env:{ZAZA_MCP_ALLOWED_DIRS:allowedDir}} : {})};
+  const desired = {...spec, ...(allowedDir ? {env:{...spec.env,ZAZA_MCP_ALLOWED_DIRS:allowedDir}} : {})};
   if (previous !== undefined) {
     if (JSON.stringify(previous) === JSON.stringify(desired)) return {changed:false,content:oldContent,reason:'already configured'};
     if (!replace) throw new Error('Claude already has a zaza-lens server. Re-run with --replace only after reviewing it.');
@@ -266,13 +268,14 @@ export async function prepareUninstall(client, {platform=process.platform,home=o
   return {client,filePath,previous,...result};
 }
 
-export async function prepareSetup(client, {source='npm',ref='',allowedDir='',replace=false,platform=process.platform,home=os.homedir(),env=process.env} = {}) {
+export async function prepareSetup(client, {source='npm',ref='',allowedDir='',documentDir='',replace=false,platform=process.platform,home=os.homedir(),env=process.env} = {}) {
   const paths=configPaths({platform,home,env,client});
   const filePath=paths[client];
   if(!filePath) throw new Error('Unsupported MCP client: '+client);
   const previous=await getCurrentFile(filePath);
   let spec=launchSpec({source,ref,platform});
   if(client==='claude-code' && platform==='win32' && spec.command==='npx.cmd') spec={command:'cmd',args:['/c','npx',...spec.args]};
+  if(documentDir) spec.env={ZAZA_MCP_DOCUMENT_DIRS:documentDir};
   const result=client==='codex'?prepareCodex(previous.content,spec,allowedDir,replace):(client==='claude'||client==='claude-code')?prepareClaude(previous.content,spec,allowedDir,replace):prepareExtraClient(client,previous.content,spec,allowedDir,replace);
   return {client,filePath,previous,...result,spec};
 }

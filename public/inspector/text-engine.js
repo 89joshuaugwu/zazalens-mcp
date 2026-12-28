@@ -51,7 +51,7 @@ function excerpt(text, offset, length, codePoint) {
   return (start ? '…' : '') + escape(text.slice(start, offset)) + '⟦' + codePoint + '⟧' + escape(text.slice(offset + length, end)) + (end < text.length ? '…' : '');
 }
 // Count the complete input, but only allocate snippets for the requested page.
-export function inspectText(text, { skip = 0, limit = 2000, selected } = {}) {
+export function inspectText(text, { skip = 0, limit = 2000, selected, compact = false } = {}) {
   const findings = [];
   const counts = new Map();
   let offset = 0, line = 1, column = 1, previousCode = -1, total = 0;
@@ -67,12 +67,17 @@ export function inspectText(text, { skip = 0, limit = 2000, selected } = {}) {
       group.count++;
       const id = 'text-' + offset + '-' + code.toString(16);
       if (total > skip && findings.length < limit && (!selected || selected.has(id))) {
-        const codePoint = group.code_point, context = excerpt(text, offset, char.length, codePoint);
+        const codePoint = group.code_point;
+        if (compact) {
+          findings.push({id,label:entry.name,kind:'formatting',removable:true,codePoint,line,column,offset,length:char.length});
+        } else {
+        const context = excerpt(text, offset, char.length, codePoint);
         findings.push({
           id, label: entry.name, kind: 'formatting', removable: true,
           value: codePoint + ' · Line ' + line + ', column ' + column + '\n' + context + '\n' + entry.explanation,
           codePoint, line, column, offset, length: char.length, context, explanation: entry.explanation
         });
+        }
       }
     }
     if (code === 13 || code === 0x2028 || code === 0x2029 || code === 0x85 || (code === 10 && previousCode !== 13)) {
@@ -83,7 +88,7 @@ export function inspectText(text, { skip = 0, limit = 2000, selected } = {}) {
     previousCode = code;
   }
   const notes = ['Line and column count Unicode code points. Formatting can carry meaning in writing, mathematics and emoji. A character alone cannot identify an author or AI tool.'];
-  if (limit === 2000 && total > limit) notes.push('Found ' + total.toLocaleString('en-US') + ' occurrences. The first 2,000 are available for review and cleanup. Inspect a shorter passage to review later occurrences.');
+  if (limit === 2000 && total > skip + limit && !selected) notes.push("Additional occurrences are available after this page.");
   return {format:'Text', findings, notes, total, by_code_point: [...counts.values()]};
 }
 export function cleanText(text, ids) {

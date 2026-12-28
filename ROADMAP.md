@@ -1,20 +1,12 @@
 # Zaza Lens roadmap
 
-## v1.8.2 source
+## Shipped in v1.11.0
 
-- Per-assistant setup/uninstall outcomes and conflict isolation; preserve existing safe backups.
-- Exact PDF.js security pin retained; audit gates for high/critical dependency advisories.
-- Explicit experimental C2PA CLI using separately installed trusted c2patool. No automatic binary download or MCP shell tool.
-- Token-only private HTTP endpoint.
+See [the changelog](CHANGELOG.md) for the current local tools. Browser inspection, the local npm server and the public text-only Worker have distinct capabilities.
 
-## Remaining validation and features
+## Next validation
 
-- Real app interoperability, including fresh Windows install/upgrade/uninstall for all seven clients.
-- Validate C2PA against official signed, tampered and malformed fixtures and explicit trust anchors; evaluate browser SDK separately. Never conflate metadata markers with validated provenance.
-- Hosted Claude web pilot: real client connection, token rotation, per-user OAuth and durable distributed rate limits/quotas before public launch.
-- Audit local file TOCTOU, third-party native/parser dependencies and Socket findings; do not bulk-upgrade dependencies.
-- Accessibility, reports, additional clients and desktop extension after real-client testing.
-
-## v1.8.3 additions
-
-- Cooperating-writer serialization and file identity checks, read-only client configuration health. Real assistant execution still requires client-specific acceptance tests.
+- Exercise fresh and upgraded desktop clients on each supported OS.
+- Evaluate additional offline OCR languages with real scanned documents.
+- Test wider C2PA interoperability before changing trust or verification labels.
+- Keep hosted file uploads out of the public text endpoint. Review privacy and capacity before considering a separate service.

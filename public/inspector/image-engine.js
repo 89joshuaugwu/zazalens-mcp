@@ -1,3 +1,4 @@
+import {readExif} from './exif.js';
 // All offsets refer to the original file. Unselected blocks and encoded pixels
 // are copied verbatim. RIFF length and VP8X metadata flags are updated on export.
 const pngMagic = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -14,28 +15,6 @@ function fail(message) { throw new Error(message); }
 function preview(b, unicode = false) {
   const sample = b.subarray(0, 2048);
   return (unicode ? utf8.decode(sample) : ascii(sample,0,sample.length)).replace(/\0+$/, '') + (b.length > sample.length ? ' … [excerpt]' : '');
-}
-function exifSummary(data) {
-  const base = ascii(data,0,6) === 'Exif\0\0' ? 6 : 0;
-  if (data.length < base+8) return '';
-  const endian = ascii(data,base,2);
-  if (!['II','MM'].includes(endian)) return '';
-  const le = endian === 'II';
-  const view = new DataView(data.buffer, data.byteOffset+base, data.length-base);
-  if (view.getUint16(2,le) !== 42) return '';
-  const tags = new Map([[0x010e,'Description'],[0x010f,'Make'],[0x0110,'Model'],[0x0131,'Software'],[0x0132,'Date'],[0x013b,'Artist'],[0x8298,'Copyright']]);
-  const at = view.getUint32(4,le);
-  if (at+2 > view.byteLength) return '';
-  const count = Math.min(512, view.getUint16(at,le)), fields = [];
-  for (let i=0; i<count; i++) {
-    const p = at+2+i*12;
-    if (p+12 > view.byteLength) break;
-    const key = tags.get(view.getUint16(p,le));
-    if (!key || view.getUint16(p+2,le) !== 2) continue;
-    const n = view.getUint32(p+4,le), start = n<=4 ? p+8 : view.getUint32(p+8,le);
-    if (n && start+n <= view.byteLength) fields.push(key+' = '+preview(data.subarray(base+start,base+start+n)));
-  }
-  return fields.join('\n');
 }
 function classifyField(label,value) {
     // Field names can declare a generator even when the product is unfamiliar.
@@ -90,7 +69,9 @@ function scan(bytes) {
     };
   }
   function exif(start,end,tag,data) {
-    const summary = exifSummary(data);
+    const fields = readExif(data);
+    const summary = fields.join('\n');
+    if(fields.some(field=>field.startsWith('GPS metadata'))) notes.push('Location risk: EXIF contains GPS metadata. The cleaned image keeps this block. Remove location data with a trusted photo editor before sharing.');
     metadata(start,end,tag,'EXIF metadata', (summary ? summary+'\n' : '')+'EXIF block retained to preserve orientation and display settings.',false);
   }
   if (matches(bytes,0,pngMagic)) {

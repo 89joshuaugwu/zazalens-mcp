@@ -47,7 +47,7 @@ export function makeLocalFileDefinitions(env=process.env) {
     {
       name:'clean_image_file',
       description:'Export a new copy of a local image with explicitly selected metadata removed, using a new filename. Never overwrites source or existing output. The user must approve finding IDs first.',
-      inputSchema:{type:'object',additionalProperties:false,properties:{path:{type:'string'},finding_ids:{type:'array',minItems:1,maxItems:150,items:{type:'string'}},output_path:{type:'string',description:'Optional absolute destination path in an allowed directory. Defaults to [name].zazalens-cleaned.[ext]. Must not exist.'}},required:['path','finding_ids']},
+      inputSchema:{type:'object',additionalProperties:false,properties:{path:{type:'string'},finding_ids:{type:'array',minItems:1,maxItems:1000,items:{type:'string'}},output_path:{type:'string',description:'Optional absolute destination path in an allowed directory. Defaults to [name].zazalens-cleaned.[ext]. Must not exist.'}},required:['path','finding_ids']},
       annotations:{title:'Save a cleaned local image copy',readOnlyHint:false,destructiveHint:false,openWorldHint:false},
       async run({path:file,finding_ids,output_path}) {
         const location=await checkedExisting(file);

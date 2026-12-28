@@ -45,11 +45,12 @@ Setup options:
   --source npm                        Use the published, version-pinned npm package (default)
   --ref <git-tag-or-commit>           Pin a GitHub release (github source only)
   --allow-images <existing-folder>    Opt into local image-file tools for one folder
+  --allow-documents <folder>          Opt into local PDF, Word and TXT file tools
   --dry-run                           Preview planned changes without modifying files
   --replace                           Upgrade a reviewed, existing Zaza Lens entry
   --yes                               Accept the configuration change without prompting
 
-First install from GitHub (Node.js 22+):
+First install from GitHub (Node.js 22.13+):
   git clone https://github.com/89joshuaugwu/zazalens-mcp.git
   cd zazalens-mcp
   node bin/cli.mjs setup both --source local
@@ -60,17 +61,18 @@ Published package setup commands (run outside the source checkout):
   npx -y ${NPM_SPEC} setup copilot
   npx -y ${NPM_SPEC} setup windsurf
 
-Local file access is OFF unless --allow-images is supplied.
+Local file access is OFF unless --allow-images or --allow-documents is supplied.
 `);
 }
 
 function parseOptions(args) {
-  const options={source:'npm',ref:'',allowedDir:'',dryRun:false,yes:false,replace:false};
+  const options={source:'npm',ref:'',allowedDir:'',documentDir:'',dryRun:false,yes:false,replace:false};
   for(let i=0;i<args.length;i++){
     const arg=args[i];
     if(arg==='--source') options.source=args[++i];
     else if(arg==='--ref') options.ref=args[++i];
     else if(arg==='--allow-images') options.allowedDir=args[++i];
+    else if(arg==='--allow-documents') options.documentDir=args[++i];
     else if(arg==='--dry-run') options.dryRun=true;
     else if(arg==='--yes') options.yes=true;
     else if(arg==='--replace') options.replace=true;
@@ -78,12 +80,13 @@ function parseOptions(args) {
   }
   if(!['npm','github','local'].includes(options.source)) throw new Error('--source must be npm, github or local.');
   if(options.ref && options.source!=='github') throw new Error('--ref requires --source github.');
-  if(options.allowedDir===undefined || options.source===undefined || options.ref===undefined) throw new Error('Missing option value.');
+  if(options.documentDir===undefined || options.allowedDir===undefined || options.source===undefined || options.ref===undefined) throw new Error('Missing option value.');
   return options;
 }
 
 function selfTest(){
-  if(Number(process.versions.node.split('.')[0])<22) throw new Error('Node.js 22 or newer is required.');
+  const [major,minor]=process.versions.node.split('.').map(Number);
+  if(major<22||(major===22&&minor<13)) throw new Error('Node.js 22.13 or newer is required.');
   const check=path.resolve(import.meta.dirname,'..','setup','check.mjs');
   const result=spawnSync(process.execPath,[check],{encoding:'utf8',timeout:15000,env:{...process.env,ZAZA_MCP_ALLOWED_DIRS:''}});
   if(result.status!==0) throw new Error('Local MCP self-test failed:\n'+(result.stderr || result.stdout || result.error?.message || 'unknown error'));
@@ -113,11 +116,12 @@ async function install(target,args){
       choices:targets.map((value,i)=>({value,name:names[i]}))});
   }
   selfTest();
-  if(options.allowedDir){
-    const absolute=path.resolve(options.allowedDir);
-    const info=await stat(absolute);
-    if(!info.isDirectory()) throw new Error('--allow-images must point to an existing folder.');
-    options.allowedDir=absolute;
+  for(const key of ['allowedDir','documentDir']) {
+    if(!options[key]) continue;
+    if(options[key].includes(path.delimiter)||options[key].trim()!==options[key]||options[key].startsWith('--')) throw Error('Choose one folder without path list delimiters or surrounding spaces.');
+    const chosen=path.resolve(options[key]);
+    if(!(await stat(chosen)).isDirectory()) throw Error('Choose an existing directory.');
+    options[key]=chosen;
   }
   const plans=await planBatch(targets,client=>prepareSetup(client,options));
   console.log('');
@@ -128,6 +132,7 @@ async function install(target,args){
     console.log('    command: '+plan.spec.command+' '+plan.spec.args.join(' '));
   }
   console.log('  local image folder: '+(options.allowedDir || 'OFF (default)'));
+  console.log('  local document folder: '+(options.documentDir || 'OFF (default)'));
   console.log('  HTTP server: not enabled');
   if(options.dryRun) {console.log('Dry run only. No changes made.');if(plans.some(p=>p.error))process.exitCode=1;return;}
   if(plans.some(p=>p.changed) && !options.yes && !await askConsent()) {console.log('Cancelled. No files changed.');return;}
@@ -184,7 +189,9 @@ async function main(){
   }
   if(command==='doctor'){
     if(args.length) throw new Error('doctor takes no arguments.');
-    selfTest();return;
+    selfTest();
+    const {diagnose}=await import('./doctor.mjs');
+    await diagnose();return;
   }
   if(command==='status'){
     if(args.length>1)throw new Error('Usage: zazalens-mcp status [client|all]');

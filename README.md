@@ -6,6 +6,15 @@ This repository is intended for `https://github.com/89joshuaugwu/zazalens-mcp`.
 
 Zaza Lens reads hidden Unicode characters in text and supported metadata in PNG, JPEG and WebP images. A tool name or metadata value is a clue, **not proof that content came from AI**. The server cannot reliably identify AI-written text, detect invisible image watermarks or verify Content Credentials signatures. It does not claim to erase AI fingerprints.
 
+## New in 1.11.0
+
+- Inspect EXIF camera details and flag supported GPS data. Coordinates are hidden in the GPS summary. The EXIF block stays in the image to preserve orientation. Other metadata can also contain location information.
+- Use `extract_text_ocr` with `file_base64` and an optional 1-based PDF `page` (1–200). It reads visible English text in one page or a PNG, JPEG or WebP. Check recognition against the original. OCR cannot recover invisible formatting. The input limit is 25 MiB and images are limited to 16 megapixels.
+- Run `npx -y zazalens-mcp@latest doctor` to test inspection, cleanup and OCR. The local npm install uses the English model supplied by its optional dependencies. Missing PDF or OCR dependencies are reported separately.
+- Follow `next_offset` on document reports with the original input and `offset`. Use `include_text: false` to omit the body. New selection IDs are tied to the original, so inspect again after editing or upgrading.
+- Opt into one **dedicated** document folder with `npx -y zazalens-mcp@latest setup codex --allow-documents "/absolute/path/to/review"`. On Windows use a full folder path. This grants read access to supported files in that folder and its subfolders, plus creation of new copies. Image permissions remain separate. Repeat desired folder options when upgrading. To disable folder access, replace the entry without these flags.
+- For `inspect_document_file`, provide an absolute `path`. The report omits the complete text by default. Use summary for counts only. Call `clean_document_file` with the same path and approved `finding_ids` to save a sibling copy. PDF cleanup changes supported properties only. The assistant provider may receive tool inputs and results.
+
 ## Public text inspection
 
 Add the following Streamable HTTP connector to an MCP client and choose **No sign-in**.
@@ -14,7 +23,7 @@ Add the following Streamable HTTP connector to an MCP client and choose **No sig
 https://zazalens-mcp-public.joshuaugwu89.workers.dev/mcp
 ```
 
-This separate Cloudflare Worker offers read-only `inspect_text` for short, non-sensitive passages. Text is sent to Cloudflare. The shared beta allows 100 inspections per UTC day, with up to 4,000 UTF-16 units per call. For files and cleanup, use the browser inspector or local installation.
+This separate Cloudflare Worker offers read-only `inspect_text` for short, non-sensitive passages. Text is sent to Cloudflare. The shared beta allows 500 inspections per UTC day (five per minute per IP and Cloudflare location), with up to 4,000 UTF-16 units per call. For files and cleanup, use the browser inspector or local installation.
 
 ## Install from npm
 
@@ -26,7 +35,7 @@ npx -y zazalens-mcp@latest setup
 
 This command runs the latest published installer. The connection it creates uses that release until you update it.
 
-**Security update:** v1.8.1 pins PDF.js 6.2.108 to address [CVE-2026-16633](https://github.com/advisories/GHSA-hq66-cqwq-w95j). Run `npx -y zazalens-mcp@latest setup --replace` outside a source checkout to update selected existing connections. Restart those assistants afterward.
+**Security update.** This version includes the fix for [CVE-2026-16633](https://github.com/advisories/GHSA-hq66-cqwq-w95j). Run `npx -y zazalens-mcp@latest setup --replace` outside a source checkout to update selected existing connections. Restart those assistants afterward.
 
 Use the arrow keys to move, Space to toggle an assistant, A to toggle all, and Enter to review. Confirm the configuration changes before restarting the selected apps.
 
@@ -50,7 +59,7 @@ Official client references: [Gemini CLI](https://geminicli.com/docs/tools/mcp-se
 
 ## Alternative: permanent local Git clone
 
-For a source-based installation that avoids npm downloads on each MCP startup, install Node.js 22+ and Git, then run in PowerShell:
+For a source-based installation that avoids npm downloads on each MCP startup, install Node.js 22.13+ and Git, then run in PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\Tools" | Out-Null
@@ -79,7 +88,7 @@ If Node is not found, reinstall a supported LTS from https://nodejs.org/ and ope
 
 1. Download this repository using **Code > Download ZIP** on GitHub (or use the attached repository release ZIP if one has been officially published).
 2. Extract it to a **permanent folder**, for example `C:\Tools\zazalens-mcp`. Do not move the folder after connecting it.
-3. Install **Node.js 22 or newer** from https://nodejs.org/ if you have not already. Check with `node --version`.
+3. Install **Node.js 22.13 or newer** from https://nodejs.org/ if you have not already. Check with `node --version`.
 4. Open the extracted folder and double-click `setup\Setup-Codex.cmd` **or** `setup\Setup-Claude.cmd`. Review the scripts before running them; they only connect the local server to the selected app. They require no administrator permission.
 5. Restart the AI app, then ask: **“Use Zaza Lens to inspect the exact hidden characters in this text: Hello​ World.”** (There is a zero-width space between Hello and World.)
 
@@ -111,10 +120,12 @@ No `npm install` is needed for the **local MCP**. It has no paid AI API, databas
 | `clean_pdf` | Return a base64 PDF copy with selected properties removed | Local stdio |
 | `inspect_docx`, `clean_docx` | Inspect Word body text and properties, export a copy with selected core properties and formatting removed | Local stdio |
 | `inspect_txt`, `clean_txt` | Read UTF-8 or BOM-marked UTF-16, export selected changes to UTF-8 | Local stdio |
+| `extract_text_ocr` | English OCR on one scanned PDF page or image, using installed model files | Local stdio, optional dependencies |
+| `inspect_document_file`, `clean_document_file` | Inspect a permitted document and write a separate verified copy | Local only, opt in |
 | `inspect_image_file` | Scan an image directly from an explicitly allowed folder (8 MiB limit) | Local only; opt in |
 | `clean_image_file` | Save a separate cleaned copy (never overwrite existing file) | Local only; opt in |
 
-**Local file access is OFF by default.** To enable the last two tools, re-run the PowerShell install script with an `-AllowedImageFolder` parameter or manually configure `ZAZA_MCP_ALLOWED_DIRS` for a folder you trust. The local server itself makes no outgoing network calls. The AI app may transmit findings to its provider.
+**Local file access is OFF by default.** To enable the two image file tools, re-run the PowerShell install script with an `-AllowedImageFolder` parameter or manually configure `ZAZA_MCP_ALLOWED_DIRS` for a folder you trust. The local server itself makes no outgoing network calls. The AI app may transmit findings to its provider.
 
 PDF support requires the optional PDF.js package and its native optional dependencies. For a source checkout, run `npm install --include=optional` to enable PDF tools. If the optional dependency is unavailable, the other supported tools remain usable. Supply the same original bytes for both calls. Select only removable IDs. Unselected XMP, visible text, embedded files and custom properties can contain additional copies of a value. PDF property cleanup is not document redaction. The **Zaza Lens website** has separate browser-based PDF/DOCX/TXT inspection and supported export features.
 
@@ -126,7 +137,7 @@ Share this URL with a *coding assistant that can use a terminal*:
 
 Suggested message:
 
-> Open the Zaza Lens MCP GitHub repository above. Read `README.md` and `AGENTS.md`, check what the code does, and ask before installing or editing my assistant's configuration. With my approval, clone the repo to a permanent folder, check Node.js 22+, run `node setup/check.mjs`, and connect `mcp/stdio.mjs` as a local MCP. Do not expose my files or enable a public hosted server without asking.
+> Open the Zaza Lens MCP GitHub repository above. Read `README.md` and `AGENTS.md`, check what the code does, and ask before installing or editing my assistant's configuration. With my approval, clone the repo to a permanent folder, check Node.js 22.13+, run `node setup/check.mjs`, and connect `mcp/stdio.mjs` as a local MCP. Do not expose my files or enable a public hosted server without asking.
 
 A standard chat window without terminal or filesystem access cannot install programs on your PC. Claude Desktop, Codex, or another suitably enabled agent may be able to do it after you approve the necessary access.
 
@@ -159,13 +170,7 @@ Local stdio setup connects a desktop client. Browser chat requires a separately 
 
 ### Claude Code in an IDE
 
-With Claude Code installed, run the following in an IDE terminal. VS Code and JetBrains are supported Claude Code environments. This connection is separate from Claude Desktop.
-
-Mac/Linux: `claude mcp add --transport stdio --scope user zaza-lens -- npx -y zazalens-mcp@1.8.0 serve`
-
-Windows: `claude mcp add --transport stdio --scope user zaza-lens -- cmd /c npx -y zazalens-mcp@1.8.0 serve`
-
-Verify with `claude mcp get zaza-lens`. These commands use the published version. To test document tools from this branch, run `npm install` and register `node` with the absolute path to `mcp/stdio.mjs`. PDF text extraction requires the optional pdfjs-dist dependency on Node 22.13 or newer.
+For Claude Code in a terminal or IDE, run `npx -y zazalens-mcp@latest setup claude-code`. For Claude Desktop, use `npx -y zazalens-mcp@latest setup claude-desktop`. Add `--replace` to update an existing entry. Restart your client and run `claude mcp get zaza-lens` for Claude Code.
 
 ## Configuration conflicts (v1.8.2)
 
@@ -183,7 +188,7 @@ Use `detail: "summary"` with `inspect_text`, `inspect_pdf`, `inspect_docx` or `i
 
 For exact locations and IDs, use the default full text report. Set `limit` to a page size from 1 to 150, then pass `next_offset` as `offset` with the same original text until it is null. Offsets count findings. The public connector accepts up to 40 results per call. Each public page uses one inspection.
 
-For local cleanup, review the findings and pass up to 150 approved IDs together with the original text to `clean_text`. Inspect the new copy before selecting further changes. In supported DOCX files, `clean_docx` can remove selected core properties such as creator and last editor along with body formatting. App and custom properties are read-only. Signed and macro-enabled packages are excluded from DOCX export.
+For local cleanup, review the findings and pass up to 120,000 distinct approved text IDs together with the original text to `clean_text`. Inspect the new copy before selecting further changes. In supported DOCX files, `clean_docx` can remove selected core properties such as creator and last editor along with body formatting. App and custom properties are read-only. Signed and macro-enabled packages are excluded from DOCX export.
 
 ## Connection health (v1.8.3)
 

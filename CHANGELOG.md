@@ -1,3 +1,11 @@
+## v1.11.0 — local OCR, document folders and verified cleanup
+
+- Read English text in images and individual scanned PDF pages on device.
+- Add opt-in document folder tools independent of image permissions.
+- Bind text and image selections to the original input and rescan document copies.
+- Page through long document reports, remove approved findings across pages and flag EXIF GPS information.
+- Report missing optional dependencies, update PDF.js and correct Claude Code setup examples.
+
 ## v1.9.0 — focused reports and Word cleanup
 
 - Check the installed package version with `--version` or `-v`.
@@ -18,7 +26,7 @@
 - Expose the existing experimental offline C2PA adapter through an explicit CLI command.
 - Require token authentication for hosted MCP and add high-severity dependency audit gates.
 
-## v1.8.1 — security patch (pending publication)
+## v1.8.1 — security patch
 
 - Pin optional PDF.js to 6.2.108, the first patched release for CVE-2026-16633 (GHSA-hq66-cqwq-w95j).
 - Keep extraction-only processing; explicitly disable XFA and reject unexpected PDF.js versions.
